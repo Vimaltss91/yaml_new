@@ -64,23 +64,28 @@ def find_deployment_annotations(lines: List[str], start: int, end: int, service_
     Returns:
         Line index if found, NOT_FOUND otherwise
     """
-    deploy_indent = service_indent
-    for i in range(start + 1, end):
-        line = lines[i]
-        if f'{DEPLOYMENT_KEY}:' in line:
-            actual_indent = len(line) - len(line.lstrip())
-            if actual_indent == deploy_indent:
-                # Found deployment, now find annotations within it
-                for j in range(i + 1, end):
-                    line = lines[j]
-                    if f'{ANNOTATIONS_KEY}:' in line and '{' in line:
-                        return j
-                    # Stop if we hit something at deployment's indent
-                    if line.strip() and len(line) - len(line.lstrip()) <= deploy_indent:
-                        if not line.strip().startswith('#'):
-                            break
-                break
-    return NOT_FOUND
+    # Find deployment block first
+    deploy_start, deploy_end = find_key_block(lines, start, end, DEPLOYMENT_KEY, service_indent)
+    
+    if deploy_start == NOT_FOUND:
+        return NOT_FOUND
+        
+    # Search for annotations within deployment block
+    # Note: Indent is service_indent (base) + DEPLOYMENT_INDENT_SIZE (difference)
+    # Actually wait, deployment is at service_indent + SERVICE_INDENT_SIZE usually? 
+    # No, find_key_block takes expected_indent.
+    # The original code used service_indent for deployment key.
+    
+    # Check original code logic:
+    # deploy_indent = service_indent
+    # if actual_indent == deploy_indent: ...
+    
+    # So yes, deployment key is at service_indent.
+    
+    return find_annotations_brace(
+        lines, deploy_start, deploy_end, 
+        service_indent + (2 * SERVICE_INDENT_SIZE)
+    )
 
 
 def detect_annotation_style(lines: List[str], svc_start: int, svc_end: int, service_indent: int) -> Tuple[str, int]:
@@ -178,13 +183,14 @@ def insert_annotation_values(lines: List[str], ann_line: int, values_dict: Dict,
 # ANNOTATION BLOCK GENERATION
 # ============================================================================
 
-def generate_annotations_block(annotations_dict: Dict, indent: int, use_deployment_wrapper: bool = False) -> List[str]:
+def generate_annotations_block(annotations_dict: Dict, indent: int, use_deployment_wrapper: bool = False, key_name: str = ANNOTATIONS_KEY) -> List[str]:
     """Generate annotations block - either with deployment wrapper or direct.
     
     Args:
         annotations_dict: Dictionary of annotations
         indent: Base indentation level
         use_deployment_wrapper: If True, wrap in deployment.customExtension structure
+        key_name: The key name to use (default: annotations)
         
     Returns:
         List of generated lines
@@ -193,7 +199,7 @@ def generate_annotations_block(annotations_dict: Dict, indent: int, use_deployme
     if use_deployment_wrapper:
         lines.append(' ' * indent + f'{DEPLOYMENT_KEY}:')
         lines.append(' ' * (indent + SERVICE_INDENT_SIZE) + f'{CUSTOM_EXTENSION_KEY}:')
-        lines.append(' ' * (indent + 2 * SERVICE_INDENT_SIZE) + f'{ANNOTATIONS_KEY}: {{')
+        lines.append(' ' * (indent + 2 * SERVICE_INDENT_SIZE) + f'{key_name}: {{')
         for key, value in annotations_dict.items():
             if isinstance(value, str):
                 lines.append(f"{' ' * (indent + 3 * SERVICE_INDENT_SIZE)}{key}: '{value}',")
@@ -201,7 +207,7 @@ def generate_annotations_block(annotations_dict: Dict, indent: int, use_deployme
                 lines.append(f"{' ' * (indent + 3 * SERVICE_INDENT_SIZE)}{key}: {value},")
         lines.append(' ' * (indent + 2 * SERVICE_INDENT_SIZE) + '}')
     else:
-        lines.append(' ' * indent + f'{ANNOTATIONS_KEY}: {{')
+        lines.append(' ' * indent + f'{key_name}: {{')
         for key, value in annotations_dict.items():
             if isinstance(value, str):
                 lines.append(f"{' ' * (indent + SERVICE_INDENT_SIZE)}{key}: '{value}',")
@@ -215,65 +221,66 @@ def generate_annotations_block(annotations_dict: Dict, indent: int, use_deployme
 # ANNOTATION PROCESSING HELPERS
 # ============================================================================
 
-def _process_pcf_annotations(lines: List[str], svc_start: int, svc_end: int, 
-                            annotations: Dict, service_indent: int, 
-                            service_name: str) -> Tuple[List[str], str]:
-    """Handle PCF-style deployment.customExtension.annotations.
+def _process_generic_annotations(lines: List[str], svc_start: int, svc_end: int,
+                                   annotations: Dict, service_indent: int,
+                                   service_name: str,
+                                   force_deployment_style: bool) -> Tuple[List[str], str]:
+    """Generic handler for annotation processing (PCF or Direct).
     
     Args:
         lines: List of file lines
         svc_start, svc_end: Service block boundaries
-        annotations: Dictionary of annotations to insert
+        annotations: Dictionary of annotations
         service_indent: Service indentation level
         service_name: Name of the service
+        force_deployment_style: If True, uses deployment wrapper for new blocks
         
     Returns:
         Tuple of (modified_lines, change_message)
     """
     style, ann_line = detect_annotation_style(lines, svc_start, svc_end, service_indent)
-    logger.debug(f"PCF Annotation processing for {service_name}: style={style}, line={ann_line}")
+    
+    # Determine label for logging
+    req_style = "deployment" if force_deployment_style else "direct"
+    logger.debug(f"{req_style.capitalize()} Annotation processing for {service_name}: detected_style={style}, line={ann_line}")
     
     if ann_line >= 0:
-        value_indent = service_indent + DEPLOYMENT_INDENT_SIZE if style == DEPLOYMENT_KEY else service_indent + SERVICE_INDENT_SIZE
-        lines = insert_annotation_values(
-            lines, ann_line, annotations, 
-            value_indent
-        )
-        return lines, f"{service_name}: annotations inserted (deployment style)"
+        # Existing block found - insert values
+        # If detected style is deployment, add DEPLOYMENT_INDENT, otherwise SERVICE_INDENT
+        value_indent = service_indent + (DEPLOYMENT_INDENT_SIZE if style == DEPLOYMENT_KEY else SERVICE_INDENT_SIZE)
+        
+        lines = insert_annotation_values(lines, ann_line, annotations, value_indent)
+        
+        msg_style = "deployment style" if style == DEPLOYMENT_KEY else "direct style"
+        return lines, f"{service_name}: annotations inserted ({msg_style})"
     else:
+        # No existing block - create new one
         insert_pos = find_insert_position(lines, svc_start, svc_end)
-        new_lines = generate_annotations_block(annotations, service_indent, use_deployment_wrapper=True)
+        new_lines = generate_annotations_block(annotations, service_indent, use_deployment_wrapper=force_deployment_style)
         lines = lines[:insert_pos] + new_lines + lines[insert_pos:]
-        return lines, f"{service_name}: {DEPLOYMENT_KEY}.{ANNOTATIONS_KEY} added"
+        
+        msg_key = f"{DEPLOYMENT_KEY}.{ANNOTATIONS_KEY}" if force_deployment_style else "annotations"
+        return lines, f"{service_name}: {msg_key} added"
+
+
+def _process_pcf_annotations(lines: List[str], svc_start: int, svc_end: int, 
+                            annotations: Dict, service_indent: int, 
+                            service_name: str) -> Tuple[List[str], str]:
+    """Handle PCF-style deployment.customExtension.annotations."""
+    return _process_generic_annotations(
+        lines, svc_start, svc_end, annotations, service_indent, service_name,
+        force_deployment_style=True
+    )
 
 
 def _process_direct_annotations(lines: List[str], svc_start: int, svc_end: int,
                                 annotations: Dict, service_indent: int, 
                                 service_name: str) -> Tuple[List[str], str]:
-    """Handle direct annotations at service level.
-    
-    Args:
-        lines: List of file lines
-        svc_start, svc_end: Service block boundaries
-        annotations: Dictionary of annotations to insert
-        service_indent: Service indentation level
-        service_name: Name of the service
-        
-    Returns:
-        Tuple of (modified_lines, change_message)
-    """
-    style, ann_line = detect_annotation_style(lines, svc_start, svc_end, service_indent)
-    logger.debug(f"Direct Annotation processing for {service_name}: style={style}, line={ann_line}")
-    
-    if ann_line >= 0:
-        value_indent = service_indent + SERVICE_INDENT_SIZE if style == 'direct' else service_indent + DEPLOYMENT_INDENT_SIZE
-        lines = insert_annotation_values(lines, ann_line, annotations, value_indent)
-        return lines, f"{service_name}: annotations inserted (direct style)"
-    else:
-        insert_pos = find_insert_position(lines, svc_start, svc_end)
-        new_lines = generate_annotations_block(annotations, service_indent, use_deployment_wrapper=False)
-        lines = lines[:insert_pos] + new_lines + lines[insert_pos:]
-        return lines, f"{service_name}: annotations added"
+    """Handle direct annotations at service level."""
+    return _process_generic_annotations(
+        lines, svc_start, svc_end, annotations, service_indent, service_name,
+        force_deployment_style=False
+    )
 
 
 def _process_pod_annotations(lines: List[str], svc_start: int, svc_end: int,
@@ -296,23 +303,15 @@ def _process_pod_annotations(lines: List[str], svc_start: int, svc_end: int,
     if pod_ann_start >= 0:
         # podAnnotations exists - replace it
         lines = lines[:pod_ann_start] + generate_annotations_block(
-            pod_annotations, service_indent, use_deployment_wrapper=False
+            pod_annotations, service_indent, use_deployment_wrapper=False, key_name=POD_ANNOTATIONS_KEY
         ) + lines[pod_ann_end:]
-        # Fix key name from "annotations:" to "podAnnotations:"
-        for i in range(pod_ann_start, min(pod_ann_start + 5, len(lines))):
-            if f'{ANNOTATIONS_KEY}: {{' in lines[i]:
-                lines[i] = lines[i].replace(f'{ANNOTATIONS_KEY}: {{', f'{POD_ANNOTATIONS_KEY}: {{')
-                break
         return lines, f"{service_name}: {POD_ANNOTATIONS_KEY} replaced"
     else:
         # podAnnotations doesn't exist - add it
         insert_pos = find_insert_position(lines, svc_start, svc_end)
-        new_lines = generate_annotations_block(pod_annotations, service_indent, use_deployment_wrapper=False)
-        # Fix key name
-        for i in range(len(new_lines)):
-            if f'{ANNOTATIONS_KEY}: {{' in new_lines[i]:
-                new_lines[i] = new_lines[i].replace(f'{ANNOTATIONS_KEY}: {{', f'{POD_ANNOTATIONS_KEY}: {{')
-                break
+        new_lines = generate_annotations_block(
+            pod_annotations, service_indent, use_deployment_wrapper=False, key_name=POD_ANNOTATIONS_KEY
+        )
         lines = lines[:insert_pos] + new_lines + lines[insert_pos:]
         return lines, f"{service_name}: {POD_ANNOTATIONS_KEY} added"
 
