@@ -1,3 +1,4 @@
+
 #!/usr/bin/env python3
 """
 YAML Resource Validation Script
@@ -408,6 +409,10 @@ def validate_merge(resources_file: str, values_file: str, verbose: bool = False,
 
 def validate_schema(values_file: str, schema_file: str = 'values_schema.json') -> bool:
     """Run JSON schema validation on the values file."""
+    global logger
+    if not logger:
+        logger = get_logger() if logging.getLogger().hasHandlers() else setup_logging(verbose=False, quiet=False)
+
     try:
         import jsonschema
         import json
