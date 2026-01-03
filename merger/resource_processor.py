@@ -11,6 +11,7 @@ This module handles all resource-related operations including:
 import yaml
 from typing import List, Dict, Tuple
 from .constants import INDIVIDUAL_RESOURCE_FIELDS
+from .block_finder import find_key_block
 
 
 # ============================================================================
@@ -84,31 +85,39 @@ def _process_individual_resource_fields(lines: List[str], nested_start: int, nes
         indent: Indentation level
         service_name: Name of the service
         key: Key name of the nested section
-        svc_start: Service block start (for boundary refresh)
-        svc_end: Service block end (for boundary refresh)
+        svc_start: Service block start (unused, kept for compatibility)
+        svc_end: Service block end (unused, kept for compatibility)
         
     Returns:
         Tuple of (modified_lines, change_list)
     """
     changes = []
-    
-    # Collect all new field lines to add
-    new_field_lines = []
     for field in INDIVIDUAL_RESOURCE_FIELDS:
         if field in field_dict:
+            field_start, field_end = find_key_block(lines, nested_start, nested_end, field, indent)
             field_value = field_dict[field]
+            
             if isinstance(field_value, str):
-                new_field_lines.append(f"{' ' * indent}{field}: '{field_value}'")
+                new_line = f"{' ' * indent}{field}: '{field_value}'"
             else:
-                new_field_lines.append(f"{' ' * indent}{field}: {field_value}")
-            changes.append(f"{service_name}.{key}: {field} added")
-    
-    # Insert all fields at once at the end of the nested section
-    if new_field_lines:
-        insert_pos = nested_end
-        while insert_pos > nested_start and not lines[insert_pos - 1].strip():
-            insert_pos -= 1
-        lines = lines[:insert_pos] + new_field_lines + lines[insert_pos:]
+                new_line = f"{' ' * indent}{field}: {field_value}"
+            
+            if field_start >= 0:
+                # Replace existing field
+                lines = lines[:field_start] + [new_line] + lines[field_end:]
+                changes.append(f"{service_name}.{key}: {field} replaced")
+            else:
+                # Add new field at the end of the nested section
+                insert_pos = nested_end
+                while insert_pos > nested_start and not lines[insert_pos - 1].strip():
+                    insert_pos -= 1
+                lines = lines[:insert_pos] + [new_line] + lines[insert_pos:]
+                changes.append(f"{service_name}.{key}: {field} added")
+            
+            # Refresh boundaries after each modification
+            nested_start, nested_end = find_key_block(
+                lines, 0, len(lines), key, indent - 2
+            ) if nested_start >= 0 else (nested_start, nested_end)
     
     return lines, changes
 
