@@ -15,6 +15,7 @@ import sys
 import yaml
 
 # Import from merger package
+from merger.constants import FILE_ENCODING, DEFAULT_BASE_INDENT
 from merger.file_ops import load_resources_yaml
 from merger.service_processor import process_service
 
@@ -22,6 +23,7 @@ def main():
     parser = argparse.ArgumentParser(
         description='YAML Resource Merger - Preserves ALL comments and inserts new values without replacing existing content.'
     )
+    # ... (args parsing unchanged) ...
     parser.add_argument(
         '-r', '--resources',
         dest='resources_file',
@@ -62,7 +64,7 @@ def main():
     
     print(f"\nLoading {values_file}...")
     try:
-        with open(values_file, 'r', encoding='utf-8') as f:
+        with open(values_file, 'r', encoding=FILE_ENCODING) as f:
             content = f.read()
     except Exception as e:
         print(f"Error loading values file: {e}")
@@ -88,7 +90,7 @@ def main():
             continue
         
         # process_service handles all the complexity
-        lines, changes = process_service(lines, service_name, service_config, base_indent=0)
+        lines, changes = process_service(lines, service_name, service_config, base_indent=DEFAULT_BASE_INDENT)
         for c in changes:
             print(f"   [OK] {c}")
             all_changes.append(c)
@@ -96,7 +98,7 @@ def main():
     print("\nWriting output...")
     content = '\n'.join(lines)
     try:
-        with open(output_file, 'w', encoding='utf-8') as f:
+        with open(output_file, 'w', encoding=FILE_ENCODING) as f:
             f.write(content)
     except Exception as e:
         print(f"Error writing output file: {e}")

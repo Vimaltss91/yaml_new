@@ -20,6 +20,14 @@ Example:
 import yaml
 from pathlib import Path
 from typing import Dict, Any, List, Tuple
+from merger.constants import (
+    ANNOTATIONS_KEY,
+    DEPLOYMENT_KEY,
+    POD_ANNOTATIONS_KEY,
+    CUSTOM_EXTENSION_KEY,
+    FILE_ENCODING,
+    INDIVIDUAL_RESOURCE_FIELDS
+)
 
 
 class ValidationReport:
@@ -155,7 +163,7 @@ def load_yaml_file(filepath: str) -> Dict[str, Any]:
         yaml.YAMLError: If YAML is invalid
     """
     try:
-        with open(filepath, 'r', encoding='utf-8') as f:
+        with open(filepath, 'r', encoding=FILE_ENCODING) as f:
             return yaml.safe_load(f)
     except FileNotFoundError:
         raise FileNotFoundError(f"File not found: {filepath}")
@@ -238,7 +246,7 @@ def validate_resources(service_name: str, resource_config: Dict, values: Dict, r
             if 'limits' in value or 'requests' in value:
                 validate_resource_block(service_name, key, value, values, report)
             # Check for individual resource fields (cpuRequest, cpuLimit, memoryRequest, memoryLimit)
-            elif any(k in value for k in ['cpuRequest', 'cpuLimit', 'memoryRequest', 'memoryLimit']):
+            elif any(k in value for k in INDIVIDUAL_RESOURCE_FIELDS):
                 # This is a nested service with individual resource fields (nrf-client style)
                 # These will be handled by validate_nested_structures
                 pass
@@ -249,8 +257,8 @@ def validate_annotations(service_name: str, annotations: Dict, values: Dict, rep
     # Try multiple possible locations for annotations
     possible_paths = [
         f"{service_name}.{ann_type}",
-        f"{service_name}.deployment.customExtension.annotations",
-        f"{service_name}.pod.annotations"
+        f"{service_name}.{DEPLOYMENT_KEY}.{CUSTOM_EXTENSION_KEY}.{ANNOTATIONS_KEY}",
+        f"{service_name}.pod.{ANNOTATIONS_KEY}"
     ]
     
     found_annotations = None
@@ -282,7 +290,7 @@ def validate_annotations(service_name: str, annotations: Dict, values: Dict, rep
 def validate_nested_structures(service_name: str, config: Dict, values: Dict, report: ValidationReport, parent_path=""):
     """Recursively validate nested structures."""
     for key, value in config.items():
-        if key in ['deployment', 'annotations', 'podAnnotations', 'resources']:
+        if key in [DEPLOYMENT_KEY, ANNOTATIONS_KEY, POD_ANNOTATIONS_KEY, 'resources']:
             continue
         
         if isinstance(value, dict):
@@ -295,7 +303,7 @@ def validate_nested_structures(service_name: str, config: Dict, values: Dict, re
                 continue
             
             # Check for individual resource fields (cpuRequest, cpuLimit, etc.)
-            individual_fields = ['cpuRequest', 'cpuLimit', 'memoryRequest', 'memoryLimit']
+            individual_fields = INDIVIDUAL_RESOURCE_FIELDS
             for field in individual_fields:
                 if field in value:
                     expected_val = value[field]
@@ -336,19 +344,19 @@ def validate_nested_structures(service_name: str, config: Dict, values: Dict, re
                     report.add_fail(res_path, "Resources block not found in nested structure")
             
             # Check nested annotations
-            if 'annotations' in value:
-                validate_annotations(nested_path.split('.')[0], value['annotations'], 
-                                   values, report, f"{'.'.join(nested_path.split('.')[1:])}.annotations")
+            if ANNOTATIONS_KEY in value:
+                validate_annotations(nested_path.split('.')[0], value[ANNOTATIONS_KEY], 
+                                   values, report, f"{'.'.join(nested_path.split('.')[1:])}.{ANNOTATIONS_KEY}")
             
             # Check deployment annotations in nested structures
-            if 'deployment' in value:
-                deploy = value['deployment']
-                if 'customExtension' in deploy and 'annotations' in deploy['customExtension']:
+            if DEPLOYMENT_KEY in value:
+                deploy = value[DEPLOYMENT_KEY]
+                if CUSTOM_EXTENSION_KEY in deploy and ANNOTATIONS_KEY in deploy[CUSTOM_EXTENSION_KEY]:
                     # Validate nested deployment annotations
-                    ann_path = f"{nested_path}.deployment.customExtension.annotations"
+                    ann_path = f"{nested_path}.{DEPLOYMENT_KEY}.{CUSTOM_EXTENSION_KEY}.{ANNOTATIONS_KEY}"
                     found_ann, ann_data = get_nested_value(values, ann_path)
                     if found_ann and isinstance(ann_data, dict):
-                        for ann_key, expected_val in deploy['customExtension']['annotations'].items():
+                        for ann_key, expected_val in deploy[CUSTOM_EXTENSION_KEY][ANNOTATIONS_KEY].items():
                             actual_val = ann_data.get(ann_key)
                             if actual_val == expected_val:
                                 report.add_pass(f"{ann_path}.{ann_key}", f"Value: {actual_val}")
@@ -387,20 +395,20 @@ def validate_array_podannotations(service_name: str, array_key: str, items: List
         values_item = values_items[item_name]
         
         # Check podAnnotations
-        if 'podAnnotations' in item:
-            if 'podAnnotations' not in values_item:
-                report.add_fail(f"{item_path}.podAnnotations", "podAnnotations block missing")
+        if POD_ANNOTATIONS_KEY in item:
+            if POD_ANNOTATIONS_KEY not in values_item:
+                report.add_fail(f"{item_path}.{POD_ANNOTATIONS_KEY}", f"{POD_ANNOTATIONS_KEY} block missing")
                 continue
             
-            for ann_key, expected_val in item['podAnnotations'].items():
-                actual_val = values_item['podAnnotations'].get(ann_key)
+            for ann_key, expected_val in item[POD_ANNOTATIONS_KEY].items():
+                actual_val = values_item[POD_ANNOTATIONS_KEY].get(ann_key)
                 if actual_val == expected_val:
-                    report.add_pass(f"{item_path}.podAnnotations.{ann_key}", f"Value: {actual_val}")
+                    report.add_pass(f"{item_path}.{POD_ANNOTATIONS_KEY}.{ann_key}", f"Value: {actual_val}")
                 elif actual_val is None:
-                    report.add_fail(f"{item_path}.podAnnotations.{ann_key}", 
+                    report.add_fail(f"{item_path}.{POD_ANNOTATIONS_KEY}.{ann_key}", 
                                   f"Missing. Expected: {expected_val}")
                 else:
-                    report.add_warning(f"{item_path}.podAnnotations.{ann_key}",
+                    report.add_warning(f"{item_path}.{POD_ANNOTATIONS_KEY}.{ann_key}",
                                      f"Expected: {expected_val}, Got: {actual_val}")
 
 
@@ -452,20 +460,20 @@ def main():
         validate_resources(service_name, service_config, values, report)
         
         # Validate annotations
-        if 'annotations' in service_config:
-            validate_annotations(service_name, service_config['annotations'], values, report)
+        if ANNOTATIONS_KEY in service_config:
+            validate_annotations(service_name, service_config[ANNOTATIONS_KEY], values, report)
         
         # Validate deployment annotations
-        if 'deployment' in service_config:
-            deploy = service_config['deployment']
-            if 'customExtension' in deploy and 'annotations' in deploy['customExtension']:
-                validate_annotations(service_name, deploy['customExtension']['annotations'], 
+        if DEPLOYMENT_KEY in service_config:
+            deploy = service_config[DEPLOYMENT_KEY]
+            if CUSTOM_EXTENSION_KEY in deploy and ANNOTATIONS_KEY in deploy[CUSTOM_EXTENSION_KEY]:
+                validate_annotations(service_name, deploy[CUSTOM_EXTENSION_KEY][ANNOTATIONS_KEY], 
                                    values, report)
         
         # Validate podAnnotations
-        if 'podAnnotations' in service_config:
-            validate_annotations(service_name, service_config['podAnnotations'], 
-                               values, report, ann_type="podAnnotations")
+        if POD_ANNOTATIONS_KEY in service_config:
+            validate_annotations(service_name, service_config[POD_ANNOTATIONS_KEY], 
+                               values, report, ann_type=POD_ANNOTATIONS_KEY)
         
         # Validate nested structures (like ndbapp.inframonitor)
         validate_nested_structures(service_name, service_config, values, report)
@@ -473,7 +481,7 @@ def main():
         # Validate array items with podAnnotations
         for key, value in service_config.items():
             if isinstance(value, list) and value and isinstance(value[0], dict) and 'name' in value[0]:
-                if 'podAnnotations' in value[0]:
+                if POD_ANNOTATIONS_KEY in value[0]:
                     validate_array_podannotations(service_name, key, value, values, report)
     
     # Print report
