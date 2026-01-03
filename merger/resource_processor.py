@@ -83,8 +83,7 @@ def _process_resource_block(lines: List[str], svc_start: int, svc_end: int,
 
 def _process_individual_resource_fields(lines: List[str], nested_start: int, nested_end: int,
                                        field_dict: Dict, indent: int, 
-                                       service_name: str, key: str,
-                                       svc_start: int = 0, svc_end: int = None) -> Tuple[List[str], List[str]]:
+                                       service_name: str, key: str) -> Tuple[List[str], List[str]]:
     """Process individual resource fields (cpuRequest, cpuLimit, memoryRequest, memoryLimit).
     
     Args:
@@ -94,8 +93,6 @@ def _process_individual_resource_fields(lines: List[str], nested_start: int, nes
         indent: Indentation level
         service_name: Name of the service
         key: Key name of the nested section
-        svc_start: Service block start (unused, kept for compatibility)
-        svc_end: Service block end (unused, kept for compatibility)
         
     Returns:
         Tuple of (modified_lines, change_list)

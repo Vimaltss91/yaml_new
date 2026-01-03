@@ -199,8 +199,7 @@ def _process_nested_service_config(lines, svc_start, svc_end, service_name, key,
             else:
                 # Normal processing for non-flow-style
                 lines, field_changes = _process_individual_resource_fields(
-                    lines, nested_start, nested_end, value, service_indent + SERVICE_INDENT_SIZE, service_name, key,
-                    svc_start, svc_end
+                    lines, nested_start, nested_end, value, service_indent + SERVICE_INDENT_SIZE, service_name, key
                 )
                 changes.extend(field_changes)
             
