@@ -450,15 +450,6 @@ global:
 
 #By Default ENGINE=NDBCLUSTER is supported and it can be changed only during installation, if ENGINE is not NDBCLUSTER
 #This value should not be modified for upgrade case.
-  hookJobResources:
-    limits:
-      cpu: 2
-      memory: 2Gi
-      ephemeral-storage: 1Gi
-    requests:
-      cpu: 2
-      memory: 1Gi
-      ephemeral-storage: 200Mi
 dbConfig:
   dbEngine: NDBCLUSTER
 
@@ -476,22 +467,6 @@ am-service:
     maxUnavailable: '20%'
   envDbMaxPoolSize: 60
   dispatcherThreadPoolSize: 60
-  deployment:
-    customExtension:
-      annotations: {
-        sidecar.istio.io/proxyCPU: '4',
-        sidecar.istio.io/proxyMemory: '1Gi',
-        sidecar.istio.io/proxyCPULimit: '4',
-        sidecar.istio.io/proxyMemoryLimit: '128Mi',
-      }
-  resources:
-    limits:
-      cpu: 8
-      memory: 8Gi
-      ephemeralStorage: 1Gi
-    requests:
-      cpu: 8
-      memory: 8Gi
 
 bulwark:
   serviceMeshCheck: *serviceMeshEnabled
@@ -517,10 +492,6 @@ bulwark:
   deployment:
     customExtension:
       annotations: {
-        sidecar.istio.io/proxyCPU: '4',
-        sidecar.istio.io/proxyMemory: '1Gi',
-        sidecar.istio.io/proxyCPULimit: '4',
-        sidecar.istio.io/proxyMemoryLimit: '128Mi',
           # Enable this section for service-mesh based installation
   #          traffic.sidecar.istio.io/excludeOutboundPorts: "9000,6801,7,53",
   #          traffic.sidecar.istio.io/excludeInboundPorts: "9000,6801,7,53"
@@ -541,14 +512,6 @@ bulwark:
    # dbUNameLiteral: mysql-username
    # dbPwdLiteral: mysql-password
    # For changing dbName, dbHost, dbPort, dbUNameLiteral or dbPwdLiteral value, remove comment from the above respective lines.
-  resources:
-    limits:
-      cpu: 8
-      memory: 6Gi
-      ephemeralStorage: 1Gi
-    requests:
-      cpu: 8
-      memory: 6Gi
 
 usage-mon:
   envMysqlDatabase: occnp_usagemon
@@ -578,22 +541,6 @@ sm-service:
   # Number of Pods that will be unavailable during a disruption.
   pdb:
     maxUnavailable: '20%'
-  deployment:
-    customExtension:
-      annotations: {
-        sidecar.istio.io/proxyCPU: '4',
-        sidecar.istio.io/proxyMemory: '1Gi',
-        sidecar.istio.io/proxyCPULimit: '4',
-        sidecar.istio.io/proxyMemoryLimit: '128Mi',
-      }
-  resources:
-    limits:
-      cpu: 8
-      memory: 10Gi
-      ephemeralStorage: 1Gi
-    requests:
-      cpu: 8
-      memory: 10Gi
 
 user-service:
   envMysqlDatabaseConfigServer: *configServerDB
@@ -616,29 +563,6 @@ user-service:
   # Number of Pods that will be unavailable during a disruption.
   pdb:
     maxUnavailable: '20%'
-  deployment:
-    customExtension:
-      annotations: {
-        sidecar.istio.io/proxyCPU: '4',
-        sidecar.istio.io/proxyMemory: '1Gi',
-        sidecar.istio.io/proxyCPULimit: '4',
-        sidecar.istio.io/proxyMemoryLimit: '128Mi',
-      }
-  udrConnectorResources:
-    limits:
-      cpu: 6
-      memory: 4Gi
-      ephemeralStorage: 1Gi
-    requests:
-      cpu: 6
-  chfConnectorResources:
-    limits:
-      cpu: 6
-      memory: 4Gi
-      ephemeralStorage: 1Gi
-    requests:
-      cpu: 6
-      memory: 4Gi
 
 ue-service:
   envMysqlDatabase: occnp_pcf_ue
@@ -660,22 +584,6 @@ ue-service:
   dispatcher:
     threadPool:
       size: 80
-  deployment:
-    customExtension:
-      annotations: {
-        sidecar.istio.io/proxyCPU: '4',
-        sidecar.istio.io/proxyMemory: '1Gi',
-        sidecar.istio.io/proxyCPULimit: '4',
-        sidecar.istio.io/proxyMemoryLimit: '128Mi',
-      }
-  resources:
-    limits:
-      cpu: 8
-      memory: 6Gi
-      ephemeralStorage: 1Gi
-    requests:
-      cpu: 8
-      memory: 6Gi
 
 config-server:
   envMysqlDatabase: *configServerDB
@@ -696,22 +604,6 @@ config-server:
   # Number of Pods that will be unavailable during a disruption.
   pdb:
     maxUnavailable: '20%'
-  deployment:
-    customExtension:
-      annotations: {
-        sidecar.istio.io/proxyCPU: '2',
-        sidecar.istio.io/proxyMemory: '1Gi',
-        sidecar.istio.io/proxyCPULimit: '2',
-        sidecar.istio.io/proxyMemoryLimit: '128Mi',
-      }
-  resources:
-    limits:
-      cpu: 4
-      memory: 2Gi
-      ephemeralStorage: 1Gi
-    requests:
-      cpu: 4
-      memory: 512Mi
 
 queryservice:
   envMysqlDatabase: occnp_query
@@ -724,22 +616,6 @@ queryservice:
   # Number of Pods that will be unavailable during a disruption.
   pdb:
     maxUnavailable: '20%'
-  deployment:
-    customExtension:
-      annotations: {
-        sidecar.istio.io/proxyCPU: '2',
-        sidecar.istio.io/proxyMemory: '1Gi',
-        sidecar.istio.io/proxyCPULimit: '2',
-        sidecar.istio.io/proxyMemoryLimit: '128Mi',
-      }
-  resources:
-    limits:
-      cpu: 2
-      memory: 1Gi
-      ephemeralStorage: 1Gi
-    requests:
-      cpu: 2
-      memory: 1Gi
 
 cm-service:
   envCommonConfigMysqlDatabase: *commonConfigDB
@@ -773,22 +649,6 @@ cm-service:
   # Number of Pods that will be unavailable during a disruption.
   pdb:
     maxUnavailable: '20%'
-  deployment:
-    customExtension:
-      annotations: {
-        sidecar.istio.io/proxyCPU: '2',
-        sidecar.istio.io/proxyMemory: '1Gi',
-        sidecar.istio.io/proxyCPULimit: '2',
-        sidecar.istio.io/proxyMemoryLimit: '128Mi',
-      }
-  resources:
-    limits:
-      cpu: 4
-      memory: 2Gi
-      ephemeralStorage: 1Gi
-    requests:
-      cpu: 4
-      memory: 512Mi
 
 audit-service:
   envMysqlDatabase: occnp_audit_service
@@ -802,22 +662,6 @@ audit-service:
   # Number of Pods that will be unavailable during a disruption.
   pdb:
     maxUnavailable: '50%'
-  deployment:
-    customExtension:
-      annotations: {
-        sidecar.istio.io/proxyCPU: '2',
-        sidecar.istio.io/proxyMemory: '1Gi',
-        sidecar.istio.io/proxyCPULimit: '2',
-        sidecar.istio.io/proxyMemoryLimit: '128Mi',
-      }
-  resources:
-    limits:
-      cpu: 2
-      memory: 4Gi
-      ephemeralStorage: 1Gi
-    requests:
-      cpu: 2
-      memory: 4Gi
 
 nrf-client:
   # This config map is for providing inputs to NRF-Client
@@ -908,10 +752,6 @@ nrf-client:
     deployment:
       customExtension:
         annotations: {
-          sidecar.istio.io/proxyCPU: '2',
-          sidecar.istio.io/proxyMemory: '1Gi',
-          sidecar.istio.io/proxyCPULimit: '2',
-          sidecar.istio.io/proxyMemoryLimit: '128Mi',
            #Enable this section for service-mesh based installation:
   #           traffic.sidecar.istio.io/excludeOutboundPorts: "9000,8095,8096,7,53",
   #           traffic.sidecar.istio.io/excludeInboundPorts: "9000,8095,8096,7,53"
@@ -943,10 +783,6 @@ nrf-client:
     # Default value: http://127.0.0.1:15020/ready
     istioSidecarReadyUrl: *istioSidecarReadyUrl
     cacheDiscoveryResults: false
-    cpuRequest: 4
-    cpuLimit: 4
-    memoryRequest: '4Gi'
-    memoryLimit: '4Gi'
 
   nrf-client-nfmanagement:
     # prefix for Metrics
@@ -979,10 +815,6 @@ nrf-client:
     deployment:
       customExtension:
         annotations: {
-          sidecar.istio.io/proxyCPU: '2',
-          sidecar.istio.io/proxyMemory: '1Gi',
-          sidecar.istio.io/proxyCPULimit: '2',
-          sidecar.istio.io/proxyMemoryLimit: '128Mi',
            #Enable this section for service-mesh based installation:
   #           traffic.sidecar.istio.io/excludeOutboundPorts: "9000,8095,8096,7,53",
   #           traffic.sidecar.istio.io/excludeInboundPorts: "9000,8095,8096,7,53"
@@ -1097,10 +929,6 @@ nrf-client:
           priority: '3'
         - messageType: NfListRetrieval
           priority: '4'
-    cpuRequest: 2
-    cpuLimit: 2
-    memoryRequest: '1Gi'
-    memoryLimit: '1Gi'
 
 appinfo:
   serviceMeshCheck: *serviceMeshEnabled
@@ -1207,22 +1035,6 @@ appinfo:
   # Number of Pods that will be unavailable during a disruption.
   pdb:
     maxUnavailable: '20%'
-  deployment:
-    customExtension:
-      annotations: {
-        sidecar.istio.io/proxyCPU: '1.1',
-        sidecar.istio.io/proxyMemory: '1Gi',
-        sidecar.istio.io/proxyCPULimit: '1.1',
-        sidecar.istio.io/proxyMemoryLimit: '128Mi',
-      }
-  resources:
-    limits:
-      cpu: 1.1
-      memory: 2Gi
-      ephemeralStorage: 1Gi
-    requests:
-      cpu: 1.1
-      memory: 1Gi
 
 perf-info:
   serviceMeshCheck: *serviceMeshEnabled
@@ -1303,22 +1115,6 @@ perf-info:
     # Name of the Key configured for "DB Password" in Secret with following name: "<appDbConfig.secretName>"
     dbPwdLiteral: mysql-password
     secretName: *dbCredSecretNameRef
-  deployment:
-    customExtension:
-      annotations: {
-        sidecar.istio.io/proxyCPU: '1.1',
-        sidecar.istio.io/proxyMemory: '1Gi',
-        sidecar.istio.io/proxyCPULimit: '1.1',
-        sidecar.istio.io/proxyMemoryLimit: '128Mi',
-      }
-  resources:
-    limits:
-      cpu: 1.1
-      memory: 2Gi
-      ephemeralStorage: 1Gi
-    requests:
-      cpu: 1.1
-      memory: 1Gi
 
 diam-connector:
   envDiameterRealm: 'oracle.com'
@@ -1339,22 +1135,6 @@ diam-connector:
   # Number of Pods that will be unavailable during a disruption.
   pdb:
     maxUnavailable: '20%'
-  deployment:
-    customExtension:
-      annotations: {
-        sidecar.istio.io/proxyCPU: '2',
-        sidecar.istio.io/proxyMemory: '1Gi',
-        sidecar.istio.io/proxyCPULimit: '2',
-        sidecar.istio.io/proxyMemoryLimit: '128Mi',
-      }
-  resources:
-    limits:
-      cpu: 4
-      memory: 2Gi
-      ephemeralStorage: 1Gi
-    requests:
-      cpu: 4
-      memory: 1Gi
 
 diam-gateway:
   envMysqlDatabaseConfigServer: *configServerDB
@@ -1404,10 +1184,6 @@ diam-gateway:
   deployment:
     customExtension:
       annotations: {
-        sidecar.istio.io/proxyCPU: '2',
-        sidecar.istio.io/proxyMemory: '1Gi',
-        sidecar.istio.io/proxyCPULimit: '2',
-        sidecar.istio.io/proxyMemoryLimit: '128Mi',
         # Enable this section for CNLB support (Below values are for example purpose, please update values according to CNLB deployment in setup)
   #          k8s.v1.cni.cncf.io/networks: default/nf-sig1-ie1@nf-sig1-ie1
   #          oracle.com.cnc/cnlb: '[{"backendPortName":"diam-signaling","cnlbIp":"10.10.10.10","cnlbPort":"3868"}]'
@@ -1419,14 +1195,6 @@ diam-gateway:
 
   service:
     externalTrafficPolicy: 'Cluster'
-  resources:
-    limits:
-      cpu: 4
-      memory: 2Gi
-      ephemeralStorage: 1Gi
-    requests:
-      cpu: 4
-      memory: 1Gi
 
 policyds:
   envMysqlDatabase: *policydsDB
@@ -1459,22 +1227,6 @@ policyds:
     coreSize: 2
     maxSize: 2
     queueCapacity: 100
-  deployment:
-    customExtension:
-      annotations: {
-        sidecar.istio.io/proxyCPU: '4',
-        sidecar.istio.io/proxyMemory: '1Gi',
-        sidecar.istio.io/proxyCPULimit: '4',
-        sidecar.istio.io/proxyMemoryLimit: '128Mi',
-      }
-  resources:
-    limits:
-      cpu: 8
-      memory: 8Gi
-      ephemeralStorage: 1Gi
-    requests:
-      cpu: 8
-      memory: 8Gi
 
 ldap-gateway:
   serviceAccountName: ''
@@ -1506,21 +1258,9 @@ pre-service:
   deployment:
     customExtension:
       annotations: {
-        sidecar.istio.io/proxyCPU: '2',
-        sidecar.istio.io/proxyMemory: '1Gi',
-        sidecar.istio.io/proxyCPULimit: '2',
-        sidecar.istio.io/proxyMemoryLimit: '128Mi',
         # Enable this section for CNLB support (Below values are for example purpose, please update values according to CNLB deployment in setup)
 #        k8s.v1.cni.cncf.io/networks: default/nf-sig3-egr2@nf-sig3-egr2
       }
-  resources:
-    limits:
-      cpu: 4
-      memory: 4Gi
-      ephemeralStorage: 1Gi
-    requests:
-      cpu: 4
-      memory: 4Gi
 
 binding:
   envMysqlDatabase: *bindingDB
@@ -1544,22 +1284,6 @@ binding:
   # Values: NONE, NF_TYPE, NF_INSTANCE_ID
   # NF_TYPE and NF_INSTANCE_ID will only be set if the Oauth Client is enabled at EGW.
   envOathAccessTokenType: 'NONE'
-  deployment:
-    customExtension:
-      annotations: {
-        sidecar.istio.io/proxyCPU: '4',
-        sidecar.istio.io/proxyMemory: '1Gi',
-        sidecar.istio.io/proxyCPULimit: '4',
-        sidecar.istio.io/proxyMemoryLimit: '128Mi',
-      }
-  resources:
-    limits:
-      ephemeralStorage: 1Gi
-      cpu: 6
-      memory: 8Gi
-    requests:
-      cpu: 6
-      memory: 8Gi
 
 ingress-gateway:
 
@@ -1707,10 +1431,6 @@ ingress-gateway:
   deployment:
     customExtension:
       annotations: {
-        sidecar.istio.io/proxyCPU: '4',
-        sidecar.istio.io/proxyMemory: '1Gi',
-        sidecar.istio.io/proxyCPULimit: '4',
-        sidecar.istio.io/proxyMemoryLimit: '128Mi',
   # Enable this section for CNLB support (Below values are for example purpose, please update values according to CNLB deployment in setup)
   #         k8s.v1.cni.cncf.io/networks: default/nf-sig2-int10@nf-sig2-int10,
   #         oracle.com.cnc/cnlb: '[{"backendPortName": "igw-http","cnlbIp": "10.10.10.10","cnlbPort": "80"}]'
@@ -3003,23 +2723,6 @@ ingress-gateway:
           - name: CPU
             onset: 90
             abatement: 85
-  resources:
-    limits:
-      cpu: 6
-      initServiceCpu: 2
-      commonHooksCpu: 2
-      memory: 6Gi
-      initServiceMemory: 1Gi
-      commonHooksMemory: 1Gi
-    requests:
-      cpu: 6
-      initServiceCpu: 2
-      commonHooksCpu: 2
-      memory: 6Gi
-      initServiceMemory: 1Gi
-      commonHooksMemory: 1Gi
-    target:
-      averageCpuUtil: 80
 
 egress-gateway:
   #flag to enable SNI in TLS handshake
@@ -3156,10 +2859,6 @@ egress-gateway:
   deployment:
     customExtension:
       annotations: {
-        sidecar.istio.io/proxyCPU: '4',
-        sidecar.istio.io/proxyMemory: '1Gi',
-        sidecar.istio.io/proxyCPULimit: '4',
-        sidecar.istio.io/proxyMemoryLimit: '128Mi',
   # Enable this section for CNLB support (Below values are for example purpose, please update values according to CNLB deployment in setup)
   #         k8s.v1.cni.cncf.io/networks: default/nf-sig3-egr1@nf-sig3-egr1
 
@@ -3624,23 +3323,6 @@ egress-gateway:
         resources:
           - name: CPU
             onset: 0
-  resources:
-    limits:
-      cpu: 8
-      initServiceCpu: 2
-      commonHooksCpu: 2
-      memory: 6Gi
-      initServiceMemory: 1Gi
-      commonHooksMemory: 1Gi
-    requests:
-      cpu: 8
-      initServiceCpu: 2
-      commonHooksCpu: 2
-      memory: 6Gi
-      initServiceMemory: 1Gi
-      commonHooksMemory: 1Gi
-    target:
-      averageCpuUtil: 80
 
 alternate-route:
   ports:
@@ -3656,10 +3338,6 @@ alternate-route:
   deployment:
     customExtension:
       annotations: {
-        sidecar.istio.io/proxyCPU: '2',
-        sidecar.istio.io/proxyMemory: '1Gi',
-        sidecar.istio.io/proxyCPULimit: '2',
-        sidecar.istio.io/proxyMemoryLimit: '128Mi',
         # Enable this section for service-mesh based installation
 #           traffic.sidecar.istio.io/excludeOutboundPorts: "9000,8095,8096,7,53",
 #           traffic.sidecar.istio.io/excludeInboundPorts: "9000,8095,8096,7,53"
@@ -3729,19 +3407,6 @@ alternate-route:
   dnsSrvFqdnSetting:
     enabled: true  #If this flag is disabled, then default value of "_{scheme}._tcp.{fqdn}." will be used for Pattern
     pattern: "_{scheme}._tcp.{fqdn}."   #Ex: _http._tcp.service.example.org.
-  resources:
-    limits:
-      cpu: 2
-      commonHooksCpu: 2
-      memory: 4Gi
-      commonHooksMemory: 1Gi
-    requests:
-      cpu: 2
-      commonHooksCpu: 2
-      memory: 4Gi
-      commonHooksMemory: 1Gi
-    target:
-      averageCpuUtil: 80
 
 
 notifier:
