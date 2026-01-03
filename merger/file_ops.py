@@ -8,6 +8,8 @@ This module provides utilities for:
 """
 
 from typing import Dict, Any
+import shutil
+from datetime import datetime
 import yaml
 
 from .config import FILE_ENCODING
@@ -70,4 +72,19 @@ def load_resources_yaml(filepath: str) -> Dict[str, Any]:
         raise yaml.YAMLError(
             f"Invalid YAML syntax in {filepath}: {str(e)}"
         )
+
+
+def create_backup(filepath: str) -> str:
+    """Create a backup of the specified file.
+    
+    Args:
+        filepath: Path to the file to backup
+        
+    Returns:
+        Path to the backup file
+    """
+    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    backup = f"{filepath}.backup_{timestamp}"
+    shutil.copy2(filepath, backup)
+    return backup
 

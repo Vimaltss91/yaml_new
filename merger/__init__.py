@@ -36,25 +36,8 @@ from .constants import (
 __version__ = '2.0.0'
 
 # Import key functions for easier access
-from .file_ops import load_resources_yaml
-from .content_generator import (
-    generate_resources_block,
-    generate_annotations_block,
-    insert_annotation_values,
-    insert_pod_annotation_values,
-    generate_individual_field
-)
-from .block_finder import (
-    find_service_block,
-    find_key_block,
-    find_annotations_brace,
-    find_deployment_annotations,
-    find_direct_annotations,
-    detect_annotation_style,
-    find_array_item_by_name,
-    find_pod_annotations_in_item,
-    find_insert_position
-)
+from .file_ops import load_resources_yaml, create_backup
+from .service_processor import process_service
 
 __all__ = [
     # Constants
@@ -76,21 +59,8 @@ __all__ = [
     'RESOURCE_LIMIT_KEYS',
     # File operations
     'load_resources_yaml',
-    # Content generation
-    'generate_resources_block',
-    'generate_annotations_block',
-    'insert_annotation_values',
-    'insert_pod_annotation_values',
-    'generate_individual_field',
-    # Block finding
-    'find_service_block',
-    'find_key_block',
-    'find_annotations_brace',
-    'find_deployment_annotations',
-    'find_direct_annotations',
-    'detect_annotation_style',
-    'find_array_item_by_name',
-    'find_pod_annotations_in_item',
-    'find_insert_position',
+    'create_backup',
+    # Service processing
+    'process_service',
 ]
 
