@@ -16,7 +16,7 @@ from .constants import (
     RESOURCE_LIMIT_KEYS,
     RESOURCES_KEY
 )
-from .block_finder import find_key_block
+from .block_finder import find_key_block, find_insert_position
 from .logger import get_logger
 
 logger = get_logger()
@@ -66,8 +66,7 @@ def _process_resource_block(lines: List[str], svc_start: int, svc_end: int,
     Returns:
         Tuple of (modified_lines, change_message)
     """
-    # Import here to avoid circular dependency
-    from .block_finder import find_key_block, find_insert_position
+
     
     res_start, res_end = find_key_block(lines, svc_start, svc_end, key, indent)
     
@@ -114,9 +113,7 @@ def _process_individual_resource_fields(lines: List[str], nested_start: int, nes
                 changes.append(f"{service_name}.{key}: {field} replaced")
             else:
                 # Add new field at the end of the nested section
-                insert_pos = nested_end
-                while insert_pos > nested_start and not lines[insert_pos - 1].strip():
-                    insert_pos -= 1
+                insert_pos = find_insert_position(lines, nested_start, nested_end)
                 lines = lines[:insert_pos] + [new_line] + lines[insert_pos:]
                 changes.append(f"{service_name}.{key}: {field} added")
             
