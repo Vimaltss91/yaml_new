@@ -1,0 +1,11 @@
+# YAML Resource Merger - Python Dependencies
+# Install with: pip install -r requirements.txt
+
+# Core dependencies
+PyYAML>=6.0,<7.0
+
+# Development dependencies (optional)
+# pytest>=7.0.0  # For running tests
+# flake8>=6.0.0  # For linting
+# mypy>=1.0.0    # For type checking
+# black>=23.0.0  # For code formatting
