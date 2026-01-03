@@ -104,11 +104,23 @@ def main():
             
             # process_service handles all the complexity
             lines, changes = process_service(lines, service_name, service_config, base_indent=DEFAULT_BASE_INDENT)
+            
+            # Log summary for the service
+            if changes:
+                change_count = len(changes)
+                not_found_count = sum(1 for c in changes if "NOT FOUND" in c)
+                success_count = change_count - not_found_count
+                
+                if not_found_count > 0:
+                     logger.info(f"   {service_name}: {success_count} applied, {not_found_count} not found")
+                else:
+                     logger.info(f"   {service_name}: {success_count} changes applied")
+            
             for c in changes:
                 if "NOT FOUND" in c:
                     logger.warning(f"   [WARN] {c}")
                 else:
-                    logger.info(f"   [OK] {c}")
+                    logger.debug(f"   [OK] {c}")
                 all_changes.append(c)
         
         logger.info("Writing output...")
