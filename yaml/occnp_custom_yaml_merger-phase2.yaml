@@ -1,0 +1,3772 @@
+# Copyright 2020 (C), Oracle and/or its affiliates. All rights reserved.
+# section:- global
+global:
+  imagePullPolicy: IfNotPresent
+  # Docker registry name
+  dockerRegistry: ''
+  # Primary MYSQL Host IP or Hostname
+  envMysqlHost: &mySqlHostRef ''
+  envMysqlPort: &mySqlPortRef ''
+  envMysqlLoadBalancingEnabled: false
+  envMysqlLoadBalanceHosts: ''
+  envMysqlDnsSrvEnabled: false
+  nrfClientDbName: 'occnp_nrf_client'
+  nfInstanceId: "fe7d992b-0541-4c7d-ab84-c6d70b1b0123"
+  nfFqdn: "PCF-example.oracle.com"
+  isIpvSixSetup: 'false'
+  alertmanagerUrl: ''
+  disableServiceAccountToken: true
+  kubeApiServerTlsEnabled: true
+  kubeApiServerTlsVersion: &kubeApiServerTlsVersion TLSv1.2 # Should be either TLSv1.3 or TLSv1.2, comma separated values is not supported
+  kubeApiServerTlsCipherSuites: # if TLSv1.2 is configured, comment out the first 3 TLSv1.3 ciphers and uncomment the other TLSv1.2 ciphers
+    # - TLS_AES_256_GCM_SHA384
+    # - TLS_AES_128_GCM_SHA256
+    # - TLS_CHACHA20_POLY1305_SHA256
+    - TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384
+    - TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384
+    - TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256
+    - TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256
+    - TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256
+  tlsVersion: &tlsVersion 'TLSv1.2,TLSv1.3'
+  cipherSuites: &cipherSuites
+    - TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384
+    - TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384
+    - TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256
+    - TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256
+    - TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256
+    - TLS_AES_256_GCM_SHA384
+    - TLS_AES_128_GCM_SHA256
+    - TLS_CHACHA20_POLY1305_SHA256
+
+  allowedCipherSuites: &allowedCipherSuites
+    - TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384
+    - TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384
+    - TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256
+    - TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256
+    - TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256
+    - TLS_AES_256_GCM_SHA384
+    - TLS_AES_128_GCM_SHA256
+    - TLS_CHACHA20_POLY1305_SHA256
+  k8sResources:
+    hpat:
+      supportedVersions:
+        - autoscaling/v2beta1
+        - autoscaling/v1
+        - autoscaling/v2beta2
+        - autoscaling/v2
+  mySql:
+    connection:
+      maxLifeTime: '540000'
+      keepaliveTime: '30000'
+      idleTimeout: '540000'
+      connectionTimeout: '3000'
+      validationTimeout: '500'
+      socketTimeout: '3000'
+    loadBalance:
+      serverBlocklistTimeout: '60000'
+    # Database conflict resolution. This feature is only available if the database is MySQL cluster (NDB)
+    conflictResolution:
+      ndbConflictResolutionEnabled: true
+      useMaxDeleteWinInsConflictFn: true
+    execution:
+      ddlDelayTimeInMs: '200' #delay of 200 ms is introduced in case dependent DDL commands.
+  hookValidation:
+    dbSchemaValidate: 'false' # flag to enable pre-flight DB checks for pre-install, pre-upgrade and post-upgrade
+    infraValidate: false # flag to enable infra-validation check for pre-install and pre-upgrade
+  performAddDropIndexAtSiteLevel: 'false' # flag to enable index creation/deletion at site level
+
+  # sm/pa dataCompressionScheme Cfg - This feature supports the following 0 = Disabled / 1 = MySQL_Compressed / 2 = Zlib_Compressed
+  smDataCompressionScheme: '0'
+  paDataCompressionScheme: '0'
+
+  serviceMeshEnabled: &serviceMeshEnabled false
+  istioSidecarQuitUrl: &istioSidecarQuitUrl http://127.0.0.1:15020/quitquitquit
+  istioSidecarReadyUrl: &istioSidecarReadyUrl http://127.0.0.1:15020/healthz/ready
+  # Jaegar hostname
+  envJaegerAgentHost: ''
+  envJaegerQueryUrl: ''
+  # Jaeger Collector Configuration
+  envJaegerCollectorHost: &envJaegerCollectorHost 'occne-tracer-jaeger-collector.occne-infra'
+  envJaegerCollectorPort: &envJaegerCollectorPort 4318
+  #Logging Burst Filter Conf
+  logging:
+    burst:
+      rate: 10000
+      max: 100
+      onMismatch: DENY
+      logLevel: WARN
+  # Open Telemetry Configuration
+  tracing:
+    tracingEnabled: &tracingEnabled 'false'
+    tracingSamplerRatio: &tracingSamplerRatio 0.001
+    tracingJdbcEnabled: *tracingEnabled
+    tracingLogsEnabled: 'false'
+  # K8s secret object name containing OCPCF MYSQL UserName and Password
+  dbCredSecretName: &dbCredSecretNameRef 'occnp-db-pass'
+  privilegedDbCredSecretName: &privilegedDbCredSecretNameRef 'occnp-privileged-db-pass'
+  #Release DB name containing release version details
+  releaseDbName: &releaseDbName 'occnp_release'
+
+  # Disable init containers if occnp is deployed with istio or aspen service mesh
+  initContainerEnable: false
+
+  # Enable/disable PCF services
+  amServiceEnable: true
+  smServiceEnable: true
+  ueServiceEnable: true
+  nrfClientNfDiscoveryEnable: true
+  nrfClientNfManagementEnable: true
+  appinfoServiceEnable: true
+  performanceServiceEnable: true
+  diamConnectorEnable: true
+  diamGatewayEnable: true
+
+  # Enable userService only when policyDS is not enabled.
+  userServiceEnable: false
+  policydsEnable: true
+  # Enable udr and chf connectors only when policyDS is enabled
+  udrConnectorEnable: true
+  chfConnectorEnable: true
+
+  # Enable below services if required. Refer install guide for more details
+  bulwarkServiceEnable: true
+  ldapGatewayEnable: false
+  bindingSvcEnabled: true
+  alternateRouteServiceEnable: false
+  notifierServiceEnable: false
+  nwdafAgentServiceEnable: false
+
+  # Disable PCRF services
+  pcrfCoreEnable: false
+  soapConnectorEnable: false
+
+  # Enable/disable Usage Monitoring Service
+  usageMonEnable: false
+
+  # Enable/disable pre-test service
+  testPreServiceEnable: false
+
+  # Enable/disable Timer-service inside Audit-Microservice
+  timerServiceEnable: true
+
+  cncMetricsName: cnc-metrics
+  exposeObservabilityAtService: false
+  enableContainerSecurityContext: true
+
+  #Deployment mode for dual stack support. Possible values : IPv4, IPv6, IPv4_IPv6, IPv6_IPv4, ClusterPreferred
+  deploymentMode: ClusterPreferred
+  # Egress routing mode for Diam-Gateway
+  # Possible values: IPv4, IPv6, IPv4_IPv6, IPv6_IPv4
+  dgwRoutingMode: IPv4_IPv6
+
+  #egressRouting mode for dual stack support >> Possible values : IPv4, IPv6, IPv4_IPv6,IPv6_IPv4,None
+  egressRoutingMode: None
+
+  #
+  # ********  Sub-Section Start: Custom Extension Global Parameters ********
+  #**************************************************************************
+
+  customExtension:
+    # The `factoryLabelTemplates` and `factoryAnnotationTemplates` can
+    # accept templates rather than plain text.
+    factoryLabelTemplates: {}
+    factoryAnnotationTemplates: {}
+
+    allResources:
+      labels: {}
+      annotations: {
+      #Enable this section for service-mesh based installation
+        # traffic.sidecar.istio.io/excludeInboundPorts: "9000",
+        # traffic.sidecar.istio.io/excludeOutboundPorts: "9000"
+      }
+    lbServices:
+      labels: {}
+      annotations: {
+        # metallb.universe.tf/address-pool: "oam"
+      }
+
+    lbDeployments:
+      labels: {}
+      annotations: {}
+          # The annotation oracle.com/cnc: "true" is required if OSO is used
+          #oracle.com/cnc: "true"
+          #sidecar.istio.io/inject: "true"
+          #sidecar.istio.io/rewriteAppHTTPProbers: "true"
+
+    nonlbServices:
+      labels: {}
+      annotations: {}
+          # The annotation oracle.com/cnc: "true" is required if OSO is used
+          #oracle.com/cnc: "true"
+          #sidecar.istio.io/inject: "true"
+          #sidecar.istio.io/rewriteAppHTTPProbers: "true"
+
+    nonlbDeployments:
+      labels: {}
+      annotations: {}
+
+  # ********  Sub-Section End: Custiom Extensions Global Parameters ********
+  #**************************************************************************
+
+
+  # ********  Sub-Section Start: Prefix/Suffix Global Parameters ************
+  #**************************************************************************
+
+  k8sResource:
+    container:
+      prefix:
+      suffix:
+  metricPrefix: &metricPrefix 'occnp'
+  metricSuffix: &metricSuffix ''
+
+  # ********  Sub-Section End: Prefix/Suffix Global Parameters *************
+  #**************************************************************************
+
+  # ******** Debug tools ********
+  #**************************************************************************
+  # Use 'extraContainers' attribute to control the usage of extra container(DEBUG tool).
+  # Allowed Values: DISABLED, ENABLED
+  extraContainers: DISABLED
+  debugToolContainerMemoryLimit: 512Mi
+
+  # ********  Sub-Section Start: Service Port Customization parameters*******
+  #**************************************************************************
+  servicePorts:
+    # am service
+    pcfAmServiceHttp: 8000
+    pcfAmServiceHttps: 9443
+    # bulwark
+    bulwarkServiceHttp: 8000
+    # app info
+    appInfoHttp: &svcAppInfoHttp 8000
+    # audit service
+    auditServiceHttp: 8000
+    # binding
+    bindingHttp: 8000
+    bindingHttps: 9443
+    # cm service
+    cmServiceHttp: &svcCmServiceHttp 8000
+    # config server
+    configServerHttp: &svcConfigServerHttp 8000
+    # diam connector
+    diamConnectorHttp: 8000
+    diamConnectorDiameter: 3868
+    # ldap gateway
+    ldapGatewayHttp: 8000
+    ldapGatewayHttps: 9443
+    # diameter gateway
+    diamGatewayHttp: &svcDiamGatewayHttp 8000
+    diamGatewayDiameter: 3868
+    tlsDiamGatewayDiameter: 5868
+    diamGatewayDiameterNodePort: &svcDiamGatewayDiamNodePort ''
+    # pcrf core
+    pcrfCoreDiameter: 3868
+    pcrfCoreHttp: 8000
+    # perf info
+    perfInfoHttp: &svcPerfInfoHttp 8000
+    # policyds
+    policydsHttp: 8000
+    # pre service
+    preServiceHttp: 8000
+    preTestHttp: 8000
+    # query service
+    queryServiceHttp: 8000
+    # pcf sm service
+    pcfSmServiceHttp: 8000
+    pcfSmServiceHttps: 9443
+    # soap connector
+    soapConnectorHttp: 8000
+    # ue service
+    pcfUeServiceHttp: 8000
+    pcfUeServiceHttps: 9443
+    # udr and chf connector service
+    udrConnectorHttp: 8000
+    udrConnectorHttps: 9443
+    chfConnectorHttp: 8000
+    chfConnectorHttps: 9443
+    # ingress gateway
+    ingressGatewayHttp: &svcIngressGatewayHttp 80
+    # egress gateway
+    egressGatewayHttp: &svcEgressGatewayHttp 8000
+    # nrf client
+    nrfClientNfDiscoveryHttp: &svcNrfClientNfDiscoveryHttp 8000
+    nrfClientNfManagementHttp: &svcNrfClientNfManagementHttp 8000
+    nrfClientNfDiscoveryHttps: &svcNrfClientNfDiscoveryHttps 9443
+    nrfClientNfManagementHttps: &svcNrfClientNfManagementHttps 9443
+    # alternate route
+    alternateRouteServiceHttp: &svcAlternateRouteServiceHttp 8000
+    alternateRouteServiceHazelcast: &svcAlternateRouteServiceHazelcast 8000
+    # notifier service
+    notifierServiceHttp: 8000
+    # nwdaf agent service
+    nwdafAgentServiceHttp: 8000
+    # usageMon Service
+    usageMonServiceHttp: 8000
+    usageMonServiceHttps: 8443
+  # ********  Sub-Section End: Service Port Customization parameters  *******
+  #**************************************************************************
+
+
+  # ********  Sub-Section Start: Container Port Customization parameters  ***
+  #**************************************************************************
+  containerPorts:
+    monitoringHttp: &containerMonitoringHttp 9000
+    # am service
+    pcfAmServiceHttp: 8000
+    pcfAmServiceHttps: 9443
+    # bulwark
+    bulwarkServiceHttp: 8080
+    # app info
+    appInfoHttp: 8000
+    # audit service
+    auditServiceHttp: 8000
+    # binding
+    bindingHttp: 8000
+    bindingHttps: 9443
+    # cm service
+    cmServiceHttp: 8000
+    # config server
+    configServerHttp: 8000
+    # diam connector
+    diamConnectorHttp: 8000
+    diamConnectorDiameter: 3868
+    # ldap gateway
+    ldapGatewayHttp: 8000
+    # diameter gateway
+    diamGatewayHttp: 8000
+    diamGatewayDiameter: 3868
+    tlsDiamGatewayDiameter: 5868
+    # pcrf core
+    pcrfCoreDiameter: 3868
+    pcrfCoreHttp: 8000
+    # perf info
+    perfInfoHttp: 8000
+    # policyds
+    policydsHttp: 8000
+    # pre service
+    preServiceHttp: 8000
+    preTestHttp: 8000
+    # query service
+    queryServiceHttp: 8000
+    # pcf sm service
+    pcfSmServiceHttp: 8000
+    pcfSmServiceHttps: 9443
+    # soap connector
+    soapConnectorHttp: 8000
+    # ue service
+    pcfUeServiceHttp: 8000
+    pcfUeServiceHttps: 9443
+    # udr and chf connector service
+    udrConnectorHttp: 8000
+    udrConnectorHttps: 9443
+    chfConnectorHttp: 8000
+    chfConnectorHttps: 9443
+    # nrf client
+    nrfClientNfDiscoveryHttp: &containerNrfClientNfDiscoveryHttp 8000
+    nrfClientNfManagementHttp: &containerNrfClientNfManagementHttp 8000
+    nrfClientNfDiscoveryHttps: &containerNrfClientNfDiscoveryHttps 9443
+    nrfClientNfManagementHttps: &containerNrfClientNfManagementHttps 9443
+    # ingress gateway
+    ingressGatewayHttp: &containerIngressGatewayHttp 8000
+    ingressGatewayHttps: &containerIngressGatewayHttps 9443
+    # alternate route service : Note: This port shall not be same as alternateRouteServiceHazelcast which is 8000 in this sample custom values file
+    alternateRouteServiceHttp: &containerAlternateRouteServiceHttp 8004
+    # notifier service
+    notifierServiceHttp: 8080
+    # nwdaf agent service
+    nwdafAgentServiceHttp: 8080
+    # usageMon Service
+    usageMonServiceHttp: 8000
+    usageMonServiceHttps: 8443
+  # ********  Sub-Section Start: Container Port Customization parameters  ***
+  #**************************************************************************
+  nrfClientCommonServicePort: *containerMonitoringHttp
+  # -----Ingress Gateway Settings - BEGIN-----
+  # If httpsEnabled is false, this Port would be HTTP/2.0 Port (unsecured)
+  publicHttpSignalingPort: *svcIngressGatewayHttp
+  # If httpsEnabled is true, this Port would be HTTPS/2.0 Port (secured SSL)
+  publicHttpsSignalingPort: &publicHttpsSignalingPortvalue 443
+  #This port is deprecated and will be removed in a future version
+  publicHttpsSignallingPort: *publicHttpsSignalingPortvalue
+
+  configServerPort: *svcConfigServerHttp
+
+
+  # API root of PCF that will be used in notification URLs generated by PCF's when sending request to other producer NFs
+  #If not configured then the ingress gateway service name and port will be used as default value. ex:"https://<Helm name>-occnp-ingress-gateway:443"
+  pcfApiRoot: ''
+
+  deploymentNrfClientService:
+    #K8s namespace of PCF
+    envNfNamespace: ''
+    #same as pcfApiRoot
+    nfApiRoot: ''
+    envEgressGatewayPort: *svcEgressGatewayHttp
+
+  # Variable to specify the size of Subscriber Activity Logging Mapping Table
+  subsActMappingTableEntrySize: 20
+
+#  configurableErrorCodes:
+#    enabled: false
+#    Following example shows how error codes can be configured for a given exception type
+#    errorScenarios:
+#      - exceptionType: "InternalError"
+#        errorCode: "500"
+#        errorDescription: "An Internal error occurred while processing the request"
+#        errorCause: "Internal Error, check if the request is a valid request"
+#        errorTitle: "Internal Server Error"
+
+  commonRef: # References for common key-value pairs
+    # Config Server DB reference
+  - &configServerDB occnp_config_server
+    # PolicyDS DB Reference
+  - &policydsDB occnp_policyds
+    # Binding-svc DB reference
+  - &bindingDB occnp_binding
+
+    # ---------- Common Config Details - BEGIN ----------
+  - &commonConfigDB occnp_commonconfig
+  - &commonCfgSvc
+      commonCfgClient:
+        enabled: true
+      commonCfgServer:
+        port: *svcCmServiceHttp
+  - &dbCommonConfig
+      dbHost: *mySqlHostRef
+      dbPort: *mySqlPortRef
+      dbName: *commonConfigDB
+      # Name of the Key configured for "DB Username" in Secret with following name: "<dbConfig.secretName>"
+      dbUNameLiteral: mysql-username
+      # Name of the Key configured for "DB Password" in Secret with following name: "<dbConfig.secretName>"
+      dbPwdLiteral: mysql-password
+    # ---------- Common Config Details - END ----------
+
+  # Flag to Enable/Disable Controlled Shutdown Feature. By Default Disabled
+  enableControlledShutdown: &controlledShutdownEnabled false
+  # Field to control deployment operationalState.
+  # Acceptable values NORMAL, PARTIAL_SHUTDOWN, COMPLETE_SHUTDOWN
+  operationalState: &systemOperationalState NORMAL
+
+
+#By Default ENGINE=NDBCLUSTER is supported and it can be changed only during installation, if ENGINE is not NDBCLUSTER
+#This value should not be modified for upgrade case.
+  hookJobResources:
+    limits:
+      cpu: 2
+      memory: 2Gi
+      ephemeral-storage: 1Gi
+    requests:
+      cpu: 2
+      memory: 1Gi
+      ephemeral-storage: 200Mi
+dbConfig:
+  dbEngine: NDBCLUSTER
+
+am-service:
+  envMysqlDatabase: occnp_pcf_am
+  envMysqlDatabaseConfigServer: *configServerDB
+  resetContextAmPolicyData: false
+  resetContextSsvOnAMCreate: false
+  # To maintain exact replicas during upgrade and rollback.
+  rollingUpdate:
+    maxUnavailable: '20%'
+    maxSurge: '25%'
+  # Number of Pods that will be unavailable during a disruption.
+  pdb:
+    maxUnavailable: '20%'
+  envDbMaxPoolSize: 60
+  dispatcherThreadPoolSize: 60
+  deployment:
+    customExtension:
+      annotations: {
+        sidecar.istio.io/proxyCPU: '4',
+        sidecar.istio.io/proxyMemory: '1Gi',
+        sidecar.istio.io/proxyCPULimit: '4',
+        sidecar.istio.io/proxyMemoryLimit: '128Mi',
+      }
+  resources:
+    limits:
+      cpu: 8
+      memory: 8Gi
+      ephemeralStorage: 1Gi
+    requests:
+      cpu: 8
+      memory: 8Gi
+
+bulwark:
+  serviceMeshCheck: *serviceMeshEnabled
+  containerSecurityContext:
+    runAsNonRoot: true
+    runAsUser: 10001
+    runAsGroup: 10001
+    allowPrivilegeEscalation: false
+    privileged: false
+    readOnlyRootFilesystem: true
+    capabilities:
+      drop:
+        - "ALL"
+  istioSidecarReadyUrl: *istioSidecarReadyUrl
+  istioSidecarQuitUrl: *istioSidecarQuitUrl
+  # To maintain exact replicas during upgrade and rollback.
+  rollingUpdate:
+    maxUnavailable: 1
+    maxSurge: '25%'
+  # Number of Pods that will be unavailable during a disruption.
+  pdb:
+    maxUnavailable: 1
+  deployment:
+    customExtension:
+      annotations: {
+        sidecar.istio.io/proxyCPU: '4',
+        sidecar.istio.io/proxyMemory: '1Gi',
+        sidecar.istio.io/proxyCPULimit: '4',
+        sidecar.istio.io/proxyMemoryLimit: '128Mi',
+          # Enable this section for service-mesh based installation
+  #          traffic.sidecar.istio.io/excludeOutboundPorts: "9000,6801,7,53",
+  #          traffic.sidecar.istio.io/excludeInboundPorts: "9000,6801,7,53"
+      }
+  # Common configuration service
+  <<: *commonCfgSvc
+ # commonCfgClient:
+ #   enabled: false
+ # commonCfgServer:
+ #   port:
+ # For changing commonCfgClient.enabled or commonCfgServer.port value, remove comment from the above respective lines.
+  dbConfig:
+    <<: *dbCommonConfig
+    secretName: *privilegedDbCredSecretNameRef
+   # dbName: occnp_commonconfig
+   # dbHost: mysql-connectivity-service.ns-db
+   # dbPort: 3306
+   # dbUNameLiteral: mysql-username
+   # dbPwdLiteral: mysql-password
+   # For changing dbName, dbHost, dbPort, dbUNameLiteral or dbPwdLiteral value, remove comment from the above respective lines.
+  resources:
+    limits:
+      cpu: 8
+      memory: 6Gi
+      ephemeralStorage: 1Gi
+    requests:
+      cpu: 8
+      memory: 6Gi
+
+usage-mon:
+  envMysqlDatabase: occnp_usagemon
+  envMysqlDatabaseConfigServer: *configServerDB
+  # To maintain exact replicas during upgrade and rollback.
+  rollingUpdate:
+    maxUnavailable: '20%'
+    maxSurge: "25%"
+  # Number of Pods that will be unavailable during a disruption.
+  pdb:
+    maxUnavailable: '20%'
+
+sm-service:
+  envMysqlDatabase: occnp_pcf_sm
+  envMysqlDatabaseConfigServer: *configServerDB
+  # Values: NONE, NF_TYPE, NF_INSTANCE_ID
+  # NF_TYPE and NF_INSTANCE_ID will only be set if the Oauth Client is enabled at EGW.
+  envOathAccessTokenType: 'NONE'
+  bindingSvcEnabled: true
+  defaultBsfApiRoot: 'https://bsf.apigateway:8001'
+  auditSmSessionTtl: 86400
+  auditSmSessionMaxTtl: 172800
+  # To maintain exact replicas during upgrade and rollback.
+  rollingUpdate:
+    maxUnavailable: '20%'
+    maxSurge: '25%'
+  # Number of Pods that will be unavailable during a disruption.
+  pdb:
+    maxUnavailable: '20%'
+  deployment:
+    customExtension:
+      annotations: {
+        sidecar.istio.io/proxyCPU: '4',
+        sidecar.istio.io/proxyMemory: '1Gi',
+        sidecar.istio.io/proxyCPULimit: '4',
+        sidecar.istio.io/proxyMemoryLimit: '128Mi',
+      }
+  resources:
+    limits:
+      cpu: 8
+      memory: 10Gi
+      ephemeralStorage: 1Gi
+    requests:
+      cpu: 8
+      memory: 10Gi
+
+user-service:
+  envMysqlDatabaseConfigServer: *configServerDB
+  # Values: NONE, NF_TYPE, NF_INSTANCE_ID
+  # NF_TYPE and NF_INSTANCE_ID will only be set if the Oauth Client is enabled at EGW.
+  envOathAccessTokenTypeUdr: 'NONE'
+  envOathAccessTokenTypeChf: 'NONE'
+  UDR:
+    enableLateArrival: false
+    enableLateProcessing: false
+    skipLateProcessingForTerminate: false
+  CHF:
+    enableLateArrival: false
+    enableLateProcessing: false
+    skipLateProcessingForTerminate: false
+  # To maintain exact replicas during upgrade and rollback.
+  rollingUpdate:
+    maxUnavailable: '20%'
+    maxSurge: '25%'
+  # Number of Pods that will be unavailable during a disruption.
+  pdb:
+    maxUnavailable: '20%'
+  deployment:
+    customExtension:
+      annotations: {
+        sidecar.istio.io/proxyCPU: '4',
+        sidecar.istio.io/proxyMemory: '1Gi',
+        sidecar.istio.io/proxyCPULimit: '4',
+        sidecar.istio.io/proxyMemoryLimit: '128Mi',
+      }
+  udrConnectorResources:
+    limits:
+      cpu: 6
+      memory: 4Gi
+      ephemeralStorage: 1Gi
+    requests:
+      cpu: 6
+  chfConnectorResources:
+    limits:
+      cpu: 6
+      memory: 4Gi
+      ephemeralStorage: 1Gi
+    requests:
+      cpu: 6
+      memory: 4Gi
+
+ue-service:
+  envMysqlDatabase: occnp_pcf_ue
+  envMysqlDatabaseConfigServer: *configServerDB
+  resetContextUePolicySetData: false
+  resetContextSSVOnUECreate: false
+  enableLateArrival: false
+  enableLateProcessing: false
+  skipLateProcessingForTerminate: true
+  enableLateProcessingCleanup: false
+  # To maintain exact replicas during upgrade and rollback.
+  rollingUpdate:
+    maxUnavailable: '20%'
+    maxSurge: '25%'
+  # Number of Pods that will be unavailable during a disruption.
+  pdb:
+    maxUnavailable: '20%'
+  envDbMaxPoolSize: 80
+  dispatcher:
+    threadPool:
+      size: 80
+  deployment:
+    customExtension:
+      annotations: {
+        sidecar.istio.io/proxyCPU: '4',
+        sidecar.istio.io/proxyMemory: '1Gi',
+        sidecar.istio.io/proxyCPULimit: '4',
+        sidecar.istio.io/proxyMemoryLimit: '128Mi',
+      }
+  resources:
+    limits:
+      cpu: 8
+      memory: 6Gi
+      ephemeralStorage: 1Gi
+    requests:
+      cpu: 8
+      memory: 6Gi
+
+config-server:
+  envMysqlDatabase: *configServerDB
+  containerSecurityContext:
+    runAsNonRoot: true
+    runAsUser: 10001
+    runAsGroup: 10001
+    allowPrivilegeEscalation: false
+    privileged: false
+    readOnlyRootFilesystem: true
+    capabilities:
+      drop:
+        - "ALL"
+  # To maintain exact replicas during upgrade and rollback.
+  rollingUpdate:
+    maxUnavailable: '20%'
+    maxSurge: 2
+  # Number of Pods that will be unavailable during a disruption.
+  pdb:
+    maxUnavailable: '20%'
+  deployment:
+    customExtension:
+      annotations: {
+        sidecar.istio.io/proxyCPU: '2',
+        sidecar.istio.io/proxyMemory: '1Gi',
+        sidecar.istio.io/proxyCPULimit: '2',
+        sidecar.istio.io/proxyMemoryLimit: '128Mi',
+      }
+  resources:
+    limits:
+      cpu: 4
+      memory: 2Gi
+      ephemeralStorage: 1Gi
+    requests:
+      cpu: 4
+      memory: 512Mi
+
+queryservice:
+  envMysqlDatabase: occnp_query
+  envMysqlDatabasePolicyds: *policydsDB
+  envMysqlDatabaseBinding : *bindingDB
+  # To maintain exact replicas during upgrade and rollback.
+  rollingUpdate:
+    maxUnavailable: '20%'
+    maxSurge: '25%'
+  # Number of Pods that will be unavailable during a disruption.
+  pdb:
+    maxUnavailable: '20%'
+  deployment:
+    customExtension:
+      annotations: {
+        sidecar.istio.io/proxyCPU: '2',
+        sidecar.istio.io/proxyMemory: '1Gi',
+        sidecar.istio.io/proxyCPULimit: '2',
+        sidecar.istio.io/proxyMemoryLimit: '128Mi',
+      }
+  resources:
+    limits:
+      cpu: 2
+      memory: 1Gi
+      ephemeralStorage: 1Gi
+    requests:
+      cpu: 2
+      memory: 1Gi
+
+cm-service:
+  envCommonConfigMysqlDatabase: *commonConfigDB
+  containerSecurityContext:
+    runAsNonRoot: true
+    runAsUser: 10001
+    runAsGroup: 10001
+    allowPrivilegeEscalation: false
+    privileged: false
+    readOnlyRootFilesystem: true
+    capabilities:
+      drop:
+        - "ALL"
+  envMysqlDatabase: occnp_cmservice
+  envMysqlDatabaseConfigServer: *configServerDB
+  staticIpAddress: ''
+  policyProjects:
+    limits:
+      projects: 20
+      stateHistories: 10
+  policyTables:
+    limits:
+      tables: 80
+      rows: 3000
+      columns: 30
+      keyColumns: 15
+  # To maintain exact replicas during upgrade and rollback.
+  rollingUpdate:
+    maxUnavailable: '20%'
+    maxSurge: '25%'
+  # Number of Pods that will be unavailable during a disruption.
+  pdb:
+    maxUnavailable: '20%'
+  deployment:
+    customExtension:
+      annotations: {
+        sidecar.istio.io/proxyCPU: '2',
+        sidecar.istio.io/proxyMemory: '1Gi',
+        sidecar.istio.io/proxyCPULimit: '2',
+        sidecar.istio.io/proxyMemoryLimit: '128Mi',
+      }
+  resources:
+    limits:
+      cpu: 4
+      memory: 2Gi
+      ephemeralStorage: 1Gi
+    requests:
+      cpu: 4
+      memory: 512Mi
+
+audit-service:
+  envMysqlDatabase: occnp_audit_service
+  recordsQueueCapacity: 100000
+  timerSvc:
+    envMysqlDatabase: occnp_timer_service
+  # To maintain exact replicas during upgrade and rollback.
+  rollingUpdate:
+    maxUnavailable: '50%'
+    maxSurge: 2
+  # Number of Pods that will be unavailable during a disruption.
+  pdb:
+    maxUnavailable: '50%'
+  deployment:
+    customExtension:
+      annotations: {
+        sidecar.istio.io/proxyCPU: '2',
+        sidecar.istio.io/proxyMemory: '1Gi',
+        sidecar.istio.io/proxyCPULimit: '2',
+        sidecar.istio.io/proxyMemoryLimit: '128Mi',
+      }
+  resources:
+    limits:
+      cpu: 2
+      memory: 4Gi
+      ephemeralStorage: 1Gi
+    requests:
+      cpu: 2
+      memory: 4Gi
+
+nrf-client:
+  # This config map is for providing inputs to NRF-Client
+  openTelemetryTracingEnabled: *tracingEnabled
+  # Open telemetry host and port
+  openTelemetry:
+    jaeger:
+      sampleRate: *tracingSamplerRatio
+      collector:
+        httpHost: *envJaegerCollectorHost
+        httpPort: *envJaegerCollectorPort
+  configmapApplicationConfig:
+    &configRef
+    # primaryNrfApiRoot - Primary NRF Hostname and Port
+    # SecondaryNrfApiRoot - Secondary NRF Hostname and Port
+    # retryAfterTime - Default downtime(in ISO 8601 duration format) of an NRF detected to be unavailable.
+    # nrfClientType - The NfType of the NF registering
+    # nrfClientSubscribeTypes - the NFType for which the NF wants to subscribe to the NRF.
+    # appProfiles - The NfProfile of the NF to be registered with NRF.
+    # enableF3 - Support for 29.510 Release 15.3
+    # enableF5 - Support for 29.510 Release 15.5
+    # renewalTimeBeforeExpiry - Time Period(seconds) before the Subscription Validity time expires.
+    # validityTime - The default validity time(days) for subscriptions.
+    # enableSubscriptionAutoRenewal - Enable Renewal of Subscriptions automatically.
+    # nfHeartbeatRate - This value specifies the rate at which the NF shall heartbeat with the NRF. The value shall be configured in terms of percentage(1-100). if the heartbeatTimer is 60s, then the NF shall heartbeat at nfHeartBeatRate * 60/100
+    # acceptAdditionalAttributes - Enable additionalAttributes as part of 29.510 Release 15.5
+    # enableVirtualNrfResolution=false
+    # virtualNrfFqdn=nf1stub.ocpcf.svc:8080
+    # virtualNrfScheme=http
+    # virtualNrfPort=8080
+    # requestTimeoutGracePeriod=2
+    # nrfRetryConfig=[{ "serviceRequestType": "ALL_REQUESTS", "primaryNRFRetryCount": 1, "nonPrimaryNRFRetryCount" : 1, "alternateNRFRetryCount" : -1, "errorReasonsForFailure": [503,504,500,"SocketTimeoutException","JsonProcessingException","UnknownHostException","NoRouteToHostException","IOException"], "gatewayErrorCodes": [503,429], "requestTimeout": 100 },{"serviceRequestType": "AUTONOMOUS_NFREGISTER", "primaryNRFRetryCount": 1, "nonPrimaryNRFRetryCount": 1, "alternateNRFRetryCount": -1, "errorReasonsForFailure": [503,504,500,"SocketTimeoutException","JsonProcessingException","UnknownHostException","NoRouteToHostException","IOException"], "gatewayErrorCodes": [503,429], "requestTimeout": 100 }]
+    # healthCheckConfig={ "healthCheckCount": -1, "healthCheckInterval": 5, "requestTimeout": 10, "errorReasonsForFailure": [503,504,500,"SocketTimeoutException","JsonProcessingException","UnknownHostException","NoRouteToHostException","IOException"], "gatewayErrorCodes": [503,429]
+    profile: |-
+      [appcfg]
+      primaryNrfApiRoot=nrf1-api-gateway.svc:80
+      secondaryNrfApiRoot=nrf2-api-gateway.svc:80
+      nrfScheme=http
+      retryAfterTime=PT120S
+      nrfClientType=PCF
+      nrfClientSubscribeTypes=CHF,UDR,BSF
+      appProfiles=[{ "nfInstanceId": "fe7d992b-0541-4c7d-ab84-c6d70b1b0123", "nfType": "PCF", "nfStatus": "REGISTERED", "plmnList": null, "nsiList": null, "fqdn": "occnp-ocpm-ingress-gateway.ocpcf.svc", "interPlmnFqdn": null, "ipv4Addresses": null, "ipv6Addresses": null, "priority": null, "capacity": null, "load": 80, "locality": null, "pcfInfo": { "dnnList": [ "internet", "volte" ], "supiRanges": [ { "start": "12123444444", "end": "232332323323232", "pattern": null } ] }, "customInfo": null, "recoveryTime": null, "nfServices": [ { "serviceInstanceId": "03063893-cf9e-4f7a-9827-067f6fa9dd01", "serviceName": "npcf-am-policy-control", "versions": [ { "apiVersionInUri": "v1", "apiFullVersion": "1.0.0" } ], "scheme": "http", "nfServiceStatus": "REGISTERED", "fqdn": "occnp-ocpm-ingress-gateway.ocpcf.svc", "interPlmnFqdn": null, "ipEndPoints": null, "apiPrefix": null, "defaultNotificationSubscriptions": null, "allowedPlmns": null, "allowedNfTypes": [ "AMF", "NEF" ], "allowedNfDomains": null, "allowedNssais": null, "priority": null, "capacity": null, "load": null, "recoveryTime": null, "supportedFeatures": null }, { "serviceInstanceId": "03063893-cf9e-4f7a-9827-067f6fa9dd02", "serviceName": "npcf-smpolicycontrol", "versions": [ { "apiVersionInUri": "v1", "apiFullVersion": "1.0.0" } ], "scheme": "http", "nfServiceStatus": "REGISTERED", "fqdn": "occnp-ocpm-ingress-gateway.ocpcf.svc", "interPlmnFqdn": null, "ipEndPoints": null, "apiPrefix": null, "defaultNotificationSubscriptions": null, "allowedPlmns": null, "allowedNfTypes": [ "SMF", "NEF", "AF" ], "allowedNfDomains": null, "allowedNssais": null, "priority": null, "capacity": null, "load": null, "recoveryTime": null, "supportedFeatures": null }, { "serviceInstanceId": "03063893-cf9e-4f7a-9827-067f6fa9dd03", "serviceName": "npcf-ue-policy-control", "versions": [ { "apiVersionInUri": "v1", "apiFullVersion": "1.0.0" } ], "scheme": "http", "nfServiceStatus": "REGISTERED", "fqdn": "occnp-ocpm-ingress-gateway.ocpcf.svc", "interPlmnFqdn": null, "ipEndPoints": null, "apiPrefix": null, "defaultNotificationSubscriptions": null, "allowedPlmns": null, "allowedNfTypes": [ "AMF" ], "allowedNfDomains": null, "allowedNssais": null, "priority": null, "capacity": null, "load": null, "recoveryTime": null, "supportedFeatures": null } ]}]
+      enableF3=true
+      enableF5=true
+      renewalTimeBeforeExpiry=3600
+      validityTime=30
+      enableSubscriptionAutoRenewal=true
+      nfHeartbeatRate=80
+      acceptAdditionalAttributes=false
+      supportedDataSetId=POLICY
+      discoveryRefreshInterval=10
+      discoveryDurationBeforeExpiry=90
+      enableDiscoveryRefresh=false
+      enableRediscoveryIfNoProdNFs=false
+      offStatesForRediscoveryIfNoProdNFs=SUSPENDED,UNDISCOVERABLE,DEREGISTERED
+      discoveryRetryInterval=2000
+
+  nrf-client-nfdiscovery:
+    # prefix for Metrics
+    metricPrefix: *metricPrefix
+    # suffix for Metrics
+    metricSuffix: *metricSuffix
+    configmapApplicationConfig: *configRef
+    envJaegerSamplerParam: '1'
+    envJaegerSamplerType: ratelimiting
+    envJaegerServiceName: pcf-nrf-client-nfdiscovery
+    envPlatformServicePort: *svcAppInfoHttp
+    envPerformanceServicePort: *svcPerfInfoHttp
+    envCfgServerPort: *svcConfigServerHttp
+    containerHttpPort: *containerNrfClientNfDiscoveryHttp
+    containerHttpsPort: *containerNrfClientNfDiscoveryHttps
+    serviceHttpPort: *svcNrfClientNfDiscoveryHttp
+    serviceHttpsPort: *svcNrfClientNfDiscoveryHttps
+    envDiscoveryServicePort: *svcNrfClientNfDiscoveryHttp
+    envManagementServicePort : *svcNrfClientNfManagementHttp
+    alternateRouteServiceEnabled: false
+
+    startupProbe:
+      httpGet:
+        port: *containerMonitoringHttp
+    readinessProbe:
+      httpGet:
+        port: *containerMonitoringHttp
+    livenessProbe:
+      httpGet:
+        port: *containerMonitoringHttp
+
+    deployment:
+      customExtension:
+        annotations: {
+          sidecar.istio.io/proxyCPU: '2',
+          sidecar.istio.io/proxyMemory: '1Gi',
+          sidecar.istio.io/proxyCPULimit: '2',
+          sidecar.istio.io/proxyMemoryLimit: '128Mi',
+           #Enable this section for service-mesh based installation:
+  #           traffic.sidecar.istio.io/excludeOutboundPorts: "9000,8095,8096,7,53",
+  #           traffic.sidecar.istio.io/excludeInboundPorts: "9000,8095,8096,7,53"
+        }
+
+    # Common configuration service
+    <<: *commonCfgSvc
+   # commonCfgClient:
+   #   enabled: false
+   # commonCfgServer:
+   #   port:
+   # For changing commonCfgClient.enabled or commonCfgServer.port value, remove comment from the above respective lines.
+    dbConfig:
+      <<: *dbCommonConfig
+      secretName: *privilegedDbCredSecretNameRef
+      networkDbName: *releaseDbName
+     # dbName: occnp_commonconfig
+     # dbHost: mysql-connectivity-service.ns-db
+     # dbPort: 3306
+     # dbUNameLiteral: mysql-username
+     # dbPwdLiteral: mysql-password
+     # For changing dbName, dbHost, dbPort, dbUNameLiteral or dbPwdLiteral value, remove comment from the above respective lines.
+
+    # Enabled when deployed in serviceMesh
+    serviceMeshCheck: *serviceMeshEnabled
+    # The sidecar (istio url) when deployed in serviceMesh
+    # Default value: http://127.0.0.1:15020/quitquitquit
+    istioSidecarQuitUrl: *istioSidecarQuitUrl
+    # Default value: http://127.0.0.1:15020/ready
+    istioSidecarReadyUrl: *istioSidecarReadyUrl
+    cacheDiscoveryResults: false
+    cpuRequest: 4
+    cpuLimit: 4
+    memoryRequest: '4Gi'
+    memoryLimit: '4Gi'
+
+  nrf-client-nfmanagement:
+    # prefix for Metrics
+    metricPrefix: *metricPrefix
+    # suffix for Metrics
+    metricSuffix: *metricSuffix
+    configmapApplicationConfig: *configRef
+    envJaegerSamplerParam: '1'
+    envJaegerSamplerType: ratelimiting
+    envJaegerServiceName: pcf-nrf-client-nfmanagement
+    envPlatformServicePort: *svcAppInfoHttp
+    envPerformanceServicePort: *svcPerfInfoHttp
+    envCfgServerPort: *svcConfigServerHttp
+    containerHttpPort: *containerNrfClientNfManagementHttp
+    containerHttpsPort: *containerNrfClientNfManagementHttps
+    serviceHttpPort: *svcNrfClientNfManagementHttp
+    serviceHttpsPort: *svcNrfClientNfManagementHttps
+    alternateRouteServiceEnabled: false
+
+    startupProbe:
+      httpGet:
+        port: *containerMonitoringHttp
+    readinessProbe:
+      httpGet:
+        port: *containerMonitoringHttp
+    livenessProbe:
+      httpGet:
+        port: *containerMonitoringHttp
+
+    deployment:
+      customExtension:
+        annotations: {
+          sidecar.istio.io/proxyCPU: '2',
+          sidecar.istio.io/proxyMemory: '1Gi',
+          sidecar.istio.io/proxyCPULimit: '2',
+          sidecar.istio.io/proxyMemoryLimit: '128Mi',
+           #Enable this section for service-mesh based installation:
+  #           traffic.sidecar.istio.io/excludeOutboundPorts: "9000,8095,8096,7,53",
+  #           traffic.sidecar.istio.io/excludeInboundPorts: "9000,8095,8096,7,53"
+        }
+
+    # Common configuration service
+    <<: *commonCfgSvc
+   # commonCfgClient:
+   #   enabled: false
+   # commonCfgServer:
+   #   port:
+   # For changing commonCfgClient.enabled or commonCfgServer.port value, remove comment from the above respective lines.
+    dbConfig:
+      <<: *dbCommonConfig
+      secretName: *privilegedDbCredSecretNameRef
+      leaderPodDbName: occnp_leaderPodDb
+      networkDbName: *releaseDbName
+     # dbName: occnp_commonconfig
+     # dbHost: mysql-connectivity-service.ns-db
+     # dbPort: 3306
+     # dbUNameLiteral: mysql-username
+     # dbPwdLiteral: mysql-password
+     # For changing dbName, dbHost, dbPort, dbUNameLiteral or dbPwdLiteral value, remove comment from the above respective lines.
+
+
+    # Enabled when deployed in serviceMesh
+    serviceMeshCheck: *serviceMeshEnabled
+    # The sidecar (istio url) when deployed in serviceMesh
+    # Default value: http://127.0.0.1:15020/quitquitquit
+    istioSidecarQuitUrl: *istioSidecarQuitUrl
+    # Default value: http://127.0.0.1:15020/ready
+    istioSidecarReadyUrl: *istioSidecarReadyUrl
+
+    # This configuration is to enable traffic prioritization for nrf-client.
+    trafficPrioritization:
+      featureEnabled: false
+      incomingPriorityHeader: 3gpp-sbi-message-priority
+      outgoingPriorityHeader: 3gpp-sbi-message-priority
+      nfSubscribeMessageTypes:
+        - messageType: AutonomousNfDiscovery
+          subscribeNfTypes:
+            - nfType: AMF
+              priority: '2'
+            - nfType: BSF
+              priority: '2'
+            - nfType: CHF
+              priority: '2'
+            - nfType: UDR
+              priority: '2'
+            - nfType: NWDAF
+              priority: '2'
+        - messageType: AutonomousNfSubscribe
+          subscribeNfTypes:
+            - nfType: AMF
+              priority: '2'
+            - nfType: BSF
+              priority: '2'
+            - nfType: CHF
+              priority: '2'
+            - nfType: UDR
+              priority: '2'
+            - nfType: NWDAF
+              priority: '2'
+        - messageType: AutonomousNfUnSubscribe
+          subscribeNfTypes:
+            - nfType: AMF
+              priority: '3'
+            - nfType: BSF
+              priority: '3'
+            - nfType: CHF
+              priority: '3'
+            - nfType: UDR
+              priority: '3'
+            - nfType: NWDAF
+              priority: '3'
+        - messageType: AutonomousNfSubscriptionUpdate
+          subscribeNfTypes:
+            - nfType: AMF
+              priority: '3'
+            - nfType: BSF
+              priority: '3'
+            - nfType: CHF
+              priority: '3'
+            - nfType: UDR
+              priority: '3'
+            - nfType: NWDAF
+              priority: '3'
+      messageTypes:
+        - messageType: AutonomousHealthCheck
+          priority: '1'
+        - messageType: AutonomousOnDemandNFRegistration
+          priority: '1'
+        - messageType: NfDiscovery
+          priority: '2'
+        - messageType: AutonomousNfDeRegistration
+          priority: '1'
+        - messageType: NfHeartBeat
+          priority: '1'
+        - messageType: AutonomousNfPatch
+          priority: '3'
+        - messageType: NfProfileUpdate
+          priority: '3'
+        - messageType: NfSubscribe
+          priority: '4'
+        - messageType: NfSubscriptionUpdate
+          priority: '3'
+        - messageType: NfUnSubscribe
+          priority: '3'
+        - messageType: NfDeRegistration
+          priority: '2'
+        - messageType: NfProfileRetrieval
+          priority: '3'
+        - messageType: NfListRetrieval
+          priority: '4'
+    cpuRequest: 2
+    cpuLimit: 2
+    memoryRequest: '1Gi'
+    memoryLimit: '1Gi'
+
+appinfo:
+  serviceMeshCheck: *serviceMeshEnabled
+  containerSecurityContext:
+    runAsNonRoot: true
+    runAsUser: 10001
+    runAsGroup: 10001
+    allowPrivilegeEscalation: false
+    privileged: false
+    readOnlyRootFilesystem: true
+    capabilities:
+      drop:
+        - "ALL"
+  istioSidecarReadyUrl: *istioSidecarReadyUrl
+  istioSidecarQuitUrl: *istioSidecarQuitUrl
+  # Set Infrastructure services to empty array if any one of below condition is met
+  #  1. Deploying on occne 1.4 or lesser version
+  #  2. Not deploying on OCCNE
+  #  3. Do not wish to monitor infra services such as db-monitor service
+  # then the below mentioned attribute 'infra_services' should be uncommneted and epmty array should be passed as already mentioned.
+  #infraServices: []
+  watchMySQL: false
+  replicationStatusCheck: false
+  # The URI provided by the dbmonitor service to query Db tier version. For example:
+  # http://mysql-cluster-db-monitor-svc.occne-cndbtier:8080/db-tier/version
+  dbTierVersionUri: ""
+  # The URI provided by the realtime db monitor to query the local DB realtime status, for example:
+  # http://occne-db-monitor-svc.occne-infra:8080/db-tier/status/cluster/local/realtime
+  realtimeDbStatusUri: ""
+  # The URI provided by the db monitor service to query realtime replication status. For example:
+  # http://occne-db-monitor-svc.occne-infra:8080/db-tier/status/replication/realtime
+  replicationUri: ""
+  core_services:
+     # Depends on deployment requirement, remove/comment out useless entry below
+     # Example: if decide to disable am service, it's mandatory to use below setting above:
+     # amServiceEnable: false
+     # with above change, it's mandatory to delete below entry as well from
+     # - '{{ template "service-name-pcf-am" . }}'
+    pcf:
+        - '{{ template "service-name-pcf-sm" . }}'
+        - '{{ template "service-name-pcf-am" . }}'
+        - '{{ template "service-name-pcf-ue" . }}'
+    common:
+        - '{{ template "service-name-ingress-gateway" . }}'
+        - '{{ template "service-name-nrf-client-nfmanagement" . }}'
+  # Common configuration service
+  <<: *commonCfgSvc
+ # commonCfgClient:
+ #   enabled: false
+ # commonCfgServer:
+ #   port: 
+ # For changing commonCfgClient.enabled or commonCfgServer.port value, remove comment from the above respective lines. 
+  dbConfig:
+    <<: *dbCommonConfig
+    secretName: *dbCredSecretNameRef
+   # dbName: occnp_commonconfig
+   # dbHost: mysql-connectivity-service.ns-db
+   # dbPort: 3306
+   # dbUNameLiteral: mysql-username
+   # dbPwdLiteral: mysql-password
+   # For changing dbName, dbHost, dbPort, dbUNameLiteral or dbPwdLiteral value, remove comment from the above respective lines. 
+  prometheusUrl: ''
+  alertmanagerUrl: ''
+  #Values for CNE 1.8 {tagNamespace: kubernetes_namespace}
+  #Values for CNE 1.9+ {tagNamespace: namespace}
+  #Values for OCI {tagNamespace: k8Namespace}
+  tagNamespace: kubernetes_namespace
+  # To enable DB cluster state check
+  database:
+    clusterEventTracking:
+      enabled: false
+      # The URL provided by the db monitor service to query the last DB cluster event. For example:
+      # http://occne-db-monitor-svc.occne-infra:8080/db-tier/cluster/status/events/1
+      url: ""
+      pollIntervalMs: 100
+      functionalEventList:
+        - START
+        - CHECKPOINT
+        - RE_SYNC
+      initialEvent: START
+      blockReadiness: true
+      autoTransition: true
+      assumePositive:
+        enabled: true
+        codes:
+          - 503
+        exceptions:
+          - IOError
+      retry:
+        enabled: true
+        attempts: 2
+        delayMs: 50
+        codes:
+          - 503
+        exceptions:
+          - IOError
+  realtimeDbStatusWithClusterEvent: true
+  # For proper dependency handling, set to 'true'
+  infraCategoryWithRealTimeDb: false
+  # To maintain exact replicas during upgrade and rollback.
+  rollingUpdate:
+    maxUnavailable: '20%'
+    maxSurge: '25%'
+  # Number of Pods that will be unavailable during a disruption.
+  pdb:
+    maxUnavailable: '20%'
+  deployment:
+    customExtension:
+      annotations: {
+        sidecar.istio.io/proxyCPU: '1.1',
+        sidecar.istio.io/proxyMemory: '1Gi',
+        sidecar.istio.io/proxyCPULimit: '1.1',
+        sidecar.istio.io/proxyMemoryLimit: '128Mi',
+      }
+  resources:
+    limits:
+      cpu: 1.1
+      memory: 2Gi
+      ephemeralStorage: 1Gi
+    requests:
+      cpu: 1.1
+      memory: 1Gi
+
+perf-info:
+  serviceMeshCheck: *serviceMeshEnabled
+  containerSecurityContext:
+    runAsNonRoot: true
+    runAsUser: 10001
+    runAsGroup: 10001
+    allowPrivilegeEscalation: false
+    privileged: false
+    readOnlyRootFilesystem: true
+    capabilities:
+      drop:
+        - "ALL"
+  istioSidecarReadyUrl: *istioSidecarReadyUrl
+  istioSidecarQuitUrl: *istioSidecarQuitUrl
+  # To maintain exact replicas during upgrade and rollback.
+  rollingUpdate:
+    maxUnavailable: '20%'
+    maxSurge: 2
+  # Number of Pods that will be unavailable during a disruption.
+  pdb:
+    maxUnavailable: '20%'
+  global:
+    capacityConfig:
+      overall: 100
+      serviceLevel: '{"occnp_pcf_am":100,"occnp_pcf_sm":100,"pcf_ueservice":100}'
+      default: 100
+      diamGatewayEnable: false
+      ingressGatewayEnable: true
+  #Values for CNE 1.8 {tagNamespace: kubernetes_namespace, tagContainerName: container_name, tagServiceName: kubernetes_name}
+  #Values for CNE 1.9+ {tagNamespace: namespace, tagContainerName: container, tagServiceName: service}
+  #Values for OCI {tagNamespace: k8Namespace}
+  tagNamespace: kubernetes_namespace
+  tagContainerName: container_name
+  tagServiceName: kubernetes_name
+  configmapPerformance:
+    prometheus: ''
+  # envMysqlDatabase is used for overload management.
+  # If the customer does not use the overload management feature, this can be ignored.
+  envMysqlDatabase: ''
+  overloadManager:
+    enabled: false
+    ajacentLevelDuration: 2 #(in s)
+    ingressGatewaySvcName: occnp-ingress-gateway
+    ingressGatewayPort: *svcIngressGatewayHttp
+    # nfType is used to query configuration from common cfg server
+    nfType: PCF
+    # diam Gateway overload management feature configurations
+    diamGatewayPort: *svcDiamGatewayHttp
+    calculationInterval: 200
+    publishLoadLevel:
+      forceReportInterval: 1000
+      requestTimeout: 5000
+
+  # Common configuration service
+  <<: *commonCfgSvc
+ # commonCfgClient:
+ #   enabled: false
+ # commonCfgServer:
+ #   port:
+ # For changing commonCfgClient.enabled or commonCfgServer.port value, remove comment from the above respective lines.
+  dbConfig:
+    <<: *dbCommonConfig
+    secretName: *privilegedDbCredSecretNameRef
+   # dbName: occnp_commonconfig
+   # dbHost: mysql-connectivity-service.ns-db
+   # dbPort: 3306
+   # dbUNameLiteral: mysql-username
+   # dbPwdLiteral: mysql-password
+   # For changing dbName, dbHost, dbPort, dbUNameLiteral or dbPwdLiteral value, remove comment from the above respective lines.
+
+  # Application related database configuration
+  appDbConfig:
+    dbHost: *mySqlHostRef
+    dbPort: *mySqlPortRef
+    # Name of the Key configured for "DB Username" in Secret with following name: "<appDbConfig.secretName>"
+    dbUNameLiteral: mysql-username
+    # Name of the Key configured for "DB Password" in Secret with following name: "<appDbConfig.secretName>"
+    dbPwdLiteral: mysql-password
+    secretName: *dbCredSecretNameRef
+  deployment:
+    customExtension:
+      annotations: {
+        sidecar.istio.io/proxyCPU: '1.1',
+        sidecar.istio.io/proxyMemory: '1Gi',
+        sidecar.istio.io/proxyCPULimit: '1.1',
+        sidecar.istio.io/proxyMemoryLimit: '128Mi',
+      }
+  resources:
+    limits:
+      cpu: 1.1
+      memory: 2Gi
+      ephemeralStorage: 1Gi
+    requests:
+      cpu: 1.1
+      memory: 1Gi
+
+diam-connector:
+  envDiameterRealm: 'oracle.com'
+  envDiameterIdentity: 'ocpcf'
+  envMysqlDatabaseConfigServer: *configServerDB
+  envSyEnableSubsIdOnSTR: false
+  plmnNgapEncodingEnabled: false
+  # This timer configuration is used in configMap of diam-conn
+  timer:
+    reconnectDelay: 3
+    responseTimeout: 4
+    connectionTimeOut: 3
+    watchdogInterval: 6
+  # To maintain exact replicas during upgrade and rollback.
+  rollingUpdate:
+    maxUnavailable: '20%'
+    maxSurge: '25%'
+  # Number of Pods that will be unavailable during a disruption.
+  pdb:
+    maxUnavailable: '20%'
+  deployment:
+    customExtension:
+      annotations: {
+        sidecar.istio.io/proxyCPU: '2',
+        sidecar.istio.io/proxyMemory: '1Gi',
+        sidecar.istio.io/proxyCPULimit: '2',
+        sidecar.istio.io/proxyMemoryLimit: '128Mi',
+      }
+  resources:
+    limits:
+      cpu: 4
+      memory: 2Gi
+      ephemeralStorage: 1Gi
+    requests:
+      cpu: 4
+      memory: 1Gi
+
+diam-gateway:
+  envMysqlDatabaseConfigServer: *configServerDB
+  envDiameterRealm: 'oracle.com'
+  envDiameterIdentity: 'oc-diam-gateway'
+  containerSecurityContext:
+    runAsNonRoot: true
+    runAsUser: 10001
+    runAsGroup: 10001
+    allowPrivilegeEscalation: false
+    privileged: false
+    readOnlyRootFilesystem: true
+    capabilities:
+      drop:
+        - "ALL"
+  replicas: 1
+  diamResponseLatencyHistogramBucket: 10,20,30,40,60,80,100
+  diamResponseLatencyHistogramPercentile: 0.50, 0.90, 0.95, 0.99
+  tcp:
+    enabled: true
+  tls:
+    enabled: false
+    initialAlgorithm: 'RS256'
+    secretName: 'dgw-tls-secret'
+    rsaPrivateKeyFileName: 'dgw-key.pem'
+    ecdsaPrivateKeyFileName: 'dgw-ecdsa-private-key.pem'
+    rsaCertificateFileName: 'dgw-cert.crt'
+    ecdsaCertifacateFileName: 'dgw-ecdsa-certificate.crt'
+    caBundleFileName: 'ca-cert.cer'
+    cipherSuites:
+      - TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384
+      - TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384
+      - TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256
+      - TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256
+      - TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256
+      - TLS_AES_256_GCM_SHA384
+      - TLS_AES_128_GCM_SHA256
+      - TLS_CHACHA20_POLY1305_SHA256
+  #This should contain all the k8s cluster worker node name and ip corresponding to it in a format i.e. NodeName1=<ip1>,NodeName2=<ip2>
+  #If LoadBalancer is being used then give all ip as LoadBalancer's ip
+  envDiameterHostIp: ''
+  envDbConnStatusHttpEnabled: false
+
+  staticIpAddress: ''
+  staticDiamNodePort: *svcDiamGatewayDiamNodePort
+
+  deployment:
+    customExtension:
+      annotations: {
+        sidecar.istio.io/proxyCPU: '2',
+        sidecar.istio.io/proxyMemory: '1Gi',
+        sidecar.istio.io/proxyCPULimit: '2',
+        sidecar.istio.io/proxyMemoryLimit: '128Mi',
+        # Enable this section for CNLB support (Below values are for example purpose, please update values according to CNLB deployment in setup)
+  #          k8s.v1.cni.cncf.io/networks: default/nf-sig1-ie1@nf-sig1-ie1
+  #          oracle.com.cnc/cnlb: '[{"backendPortName":"diam-signaling","cnlbIp":"10.10.10.10","cnlbPort":"3868"}]'
+
+          # Enable this section for service-mesh based installation
+  #          traffic.sidecar.istio.io/excludeOutboundPorts: "9000,5801,7,53",
+  #          traffic.sidecar.istio.io/excludeInboundPorts: "9000,5801,7,53"
+      }
+
+  service:
+    externalTrafficPolicy: 'Cluster'
+  resources:
+    limits:
+      cpu: 4
+      memory: 2Gi
+      ephemeralStorage: 1Gi
+    requests:
+      cpu: 4
+      memory: 1Gi
+
+policyds:
+  envMysqlDatabase: *policydsDB
+  envMysqlDatabaseConfigServer: *configServerDB
+  envPdsDbMigrationFlag: false
+  mySql:
+    connection:
+      # minIdle and maxPoolSize values if <=0 will be calculated for policyds deployment based on limits CPU configured as (ceil(limitsCPU)*10)+10
+      # If value > 0, the same will be used and not based on CPU configured
+      minIdle: 0
+      maxPoolSize: 0
+  pdssubscriber:
+    #Configuration to enable Partition based schema for pdssubscriber table.
+    enablePdsPartitionBasedSchema: 'false'
+    #Primary key combination to be used for pdssubscriber table when PdsPartitionBasedSchema is enabled
+    primaryKeyCombination: 'SUPI/GPSI'
+  # To maintain exact replicas during upgrade and rollback.
+  rollingUpdate:
+    maxUnavailable: '20%'
+    maxSurge: '25%'
+  # Number of Pods that will be unavailable during a disruption.
+  pdb:
+    maxUnavailable: '20%'
+  mySql:
+    connection:
+      minIdle: 90
+      maxPoolSize: 90
+  defaultBoundedElasticQueueSize: 80
+  auditThreadPool:
+    coreSize: 2
+    maxSize: 2
+    queueCapacity: 100
+  deployment:
+    customExtension:
+      annotations: {
+        sidecar.istio.io/proxyCPU: '4',
+        sidecar.istio.io/proxyMemory: '1Gi',
+        sidecar.istio.io/proxyCPULimit: '4',
+        sidecar.istio.io/proxyMemoryLimit: '128Mi',
+      }
+  resources:
+    limits:
+      cpu: 8
+      memory: 8Gi
+      ephemeralStorage: 1Gi
+    requests:
+      cpu: 8
+      memory: 8Gi
+
+ldap-gateway:
+  serviceAccountName: ''
+  connection:
+    connectToAllServers: false
+    datasourceRetryCount: 0
+  # To maintain exact replicas during upgrade and rollback.
+  rollingUpdate:
+    maxUnavailable: '20%'
+    maxSurge: '25%'
+  # Number of Pods that will be unavailable during a disruption.
+  pdb:
+    maxUnavailable: '20%'
+  deployment:
+    customExtension:
+      annotations: {
+        # Enable this section for CNLB support (Below values are for example purpose, please update values according to CNLB deployment in setup)
+#        k8s.v1.cni.cncf.io/networks: default/nf-sig2-egr2@nf-sig2-egr2
+      }
+
+pre-service:
+  # To maintain exact replicas during upgrade and rollback.
+  rollingUpdate:
+    maxUnavailable: '20%'
+    maxSurge: '25%'
+  # Number of Pods that will be unavailable during a disruption.
+  pdb:
+    maxUnavailable: '20%'
+  deployment:
+    customExtension:
+      annotations: {
+        sidecar.istio.io/proxyCPU: '2',
+        sidecar.istio.io/proxyMemory: '1Gi',
+        sidecar.istio.io/proxyCPULimit: '2',
+        sidecar.istio.io/proxyMemoryLimit: '128Mi',
+        # Enable this section for CNLB support (Below values are for example purpose, please update values according to CNLB deployment in setup)
+#        k8s.v1.cni.cncf.io/networks: default/nf-sig3-egr2@nf-sig3-egr2
+      }
+  resources:
+    limits:
+      cpu: 4
+      memory: 4Gi
+      ephemeralStorage: 1Gi
+    requests:
+      cpu: 4
+      memory: 4Gi
+
+binding:
+  envMysqlDatabase: *bindingDB
+  envMysqlDatabaseConfigServer: *configServerDB
+  bsfEnabled: false
+  replicas: 2
+  bindingThreadCap: 120
+  bindingQueueCapacity: 128
+  http2ServerMaxConcurrentStream: 100
+  mySql:
+    connection:
+      minIdle: 120
+      maxPoolSize: 120
+  # To maintain exact replicas during upgrade and rollback.
+  rollingUpdate:
+    maxUnavailable: '20%'
+    maxSurge: '25%'
+  # Number of Pods that will be unavailable during a disruption.
+  pdb:
+    maxUnavailable: '20%'
+  # Values: NONE, NF_TYPE, NF_INSTANCE_ID
+  # NF_TYPE and NF_INSTANCE_ID will only be set if the Oauth Client is enabled at EGW.
+  envOathAccessTokenType: 'NONE'
+  deployment:
+    customExtension:
+      annotations: {
+        sidecar.istio.io/proxyCPU: '4',
+        sidecar.istio.io/proxyMemory: '1Gi',
+        sidecar.istio.io/proxyCPULimit: '4',
+        sidecar.istio.io/proxyMemoryLimit: '128Mi',
+      }
+  resources:
+    limits:
+      ephemeralStorage: 1Gi
+      cpu: 6
+      memory: 8Gi
+    requests:
+      cpu: 6
+      memory: 8Gi
+
+ingress-gateway:
+
+  enableControlledShutdown: *controlledShutdownEnabled
+  defaultConfig:
+    controlledShutdown:
+      operationalState: *systemOperationalState
+
+  #CONFIGURABLE ERROR CODES
+  #Inorder to Enable this feature the "enabled" flag must be set to true
+  #The "errorScenarios" section consists of a list of exceptions.
+  #For each exception the field "exceptionType" is not configurable
+  #The field "errorProfileName" can be changed but the corresponding errorProfile must be added in "errorCodeProfiles" section below or an existing profile must be used
+  #Some "errorScenarios" here are currently commented. While uncommenting a scenario the errorProfile belonging to the scenario must be added if not present
+  configurableErrorCodes:
+    enabled: true
+    errorScenarios:
+#      - exceptionType: "CONNECTION_TIMEOUT"
+#        errorProfileName: "ERR_100"
+#      - exceptionType: "REQUEST_TIMEOUT"
+#        errorProfileName: "ERR_200"
+#      - exceptionType: "UNKNOWN_HOST_EXCEPTION"
+#        errorProfileName: "ERR_300"
+#      - exceptionType: "CONNECT_EXCEPTION"
+#        errorProfileName: "ERR_400"
+#      - exceptionType: "REJECTED_EXECUTION_EXCEPTION"
+#        errorProfileName: "ERR_500"
+#      - exceptionType: "BLACKLIST_IP_EXCEPTION"
+#        errorProfileName: "ERR_600"
+#      - exceptionType: "CLOSED_CHANNEL_EXCEPTION"
+#        errorProfileName: "ERR_700"
+#      - exceptionType: "NOT_FOUND_EXCEPTION"
+#        errorProfileName: "ERR_800"
+#      - exceptionType: "INTERNAL_ERROR"
+#        errorProfileName: "ERR_800"
+#      - exceptionType: "LATE_ARRIVAL_EXCEPTION"
+#        errorProfileName: "ERR_1000"
+#      - exceptionType: "USERAGENT_VALIDATION_FAILURE_EXCEPTION"
+#        errorProfileName: "ERR_1100"
+#      - exceptionType: "GLOBAL_RATELIMIT"
+#        errorProfileName: "ERR_1200"
+#      - exceptionType: "GRACEFUL_SHUTDOWN"
+#        errorProfileName: "ERR_1300"
+#      - exceptionType: "OAUTH_CERT_EXPIRED"
+#        errorProfileName: "ERR_1300"
+#      - exceptionType: "OAUTH_MISMATCH_IN_KID"
+#        errorProfileName: "ERR_1300"
+#      - exceptionType: "OAUTH_PRODUCER_SCOPE_NOT_PRESENT"
+#        errorProfileName: "ERR_1300"
+#      - exceptionType: "OAUTH_PRODUCER_SCOPE_MISMATCH"
+#        errorProfileName: "ERR_1300"
+#      - exceptionType: "OAUTH_MISMATCH_IN_NRF_INSTNACEID"
+#        errorProfileName: "ERR_1300"
+#      - exceptionType: "OAUTH_PRODUCER_PLMNID_MISMATCH"
+#        errorProfileName: "ERR_1300"
+#      - exceptionType: "OAUTH_AUDIENCE_NOT_PRESENT_OR_INVALID"
+#        errorProfileName: "ERR_1300"
+#      - exceptionType: "OAUTH_TOKEN_INVALID"
+#        errorProfileName: "ERR_1300"
+      - exceptionType: "XFCC_HEADER_INVALID"
+        errorProfileName: "ERR_1300"
+      - exceptionType: "XFCC_HEADER_VALIDATION_FAILURE"
+        errorProfileName: "ERR_1300"
+      - exceptionType: "XFCC_HEADER_NOT_PRESENT_OR_EMPTY"
+        errorProfileName: "ERR_1301"
+      - exceptionType: "XFCC_MATCHCERTCOUNT_GREATER_THAN_CERTS_IN_HEADER"
+        errorProfileName: "ERR_1302"
+      - exceptionType: "OAUTH_TOKEN_VALIDATION_FAILURE"
+        errorProfileName: "ERR_1400"
+      - exceptionType: "OAUTH_TOKEN_ABSENCE"
+        errorProfileName: "ERR_1401"
+
+  #The "errorCodeProfiles" Section below is a list of error profile, each profile will be having the following configurable fields
+  #name  ,errorCode, errorCause, errorTitle, errorDescription
+  #name and errorCode are mandatory fields inorder to add new error profiles
+  errorCodeProfiles:
+    - name: ERR_800
+      errorCode: 500
+      errorCause: "Internal Error, check if the request is a valid request"
+      errorTitle: "Internal Server Error"
+      errorDescription: "An Internal error occurred while processing the request"
+    - name: ERR_1300
+      errorCode: 401
+      errorCause: "xfcc header is invalid"
+      errorTitle: "Invalid XFCC Header"
+      errorDescription: "Invalid XFCC Header"
+    - name: ERR_1301
+      errorCode: 403
+      errorCause: "xfcc header is not present or empty in the request"
+      errorTitle: ""
+      errorDescription: ""
+    - name: ERR_1302
+      errorCode: 402
+      errorCause: "matchCerts count is greater than the certs in the request"
+      errorTitle: ""
+      errorDescription: ""
+    - name: ERR_1400
+      errorCode: 403
+      errorCause: ""
+      errorTitle: ""
+      errorDescription: ""
+    - name: ERR_1401
+      errorCode: 401
+      errorCause: ""
+      errorTitle: ""
+      errorDescription: ""
+    - name: ERR_429
+      errorCode: 429
+      errorCause: "Too Many Requests, NF_CONGESTION_RISK"
+      errorTitle: ""
+      errorDescription: ""
+    - name: ERR_503_CONGESTION
+      errorCode: 503
+      errorCause: "NF_CONGESTION"
+      errorTitle: ""
+      errorDescription: ""
+
+  ports:
+    actuatorPort: *containerMonitoringHttp
+    containerPort: *containerIngressGatewayHttp
+    containersslPort: *containerIngressGatewayHttps
+    containerPortName: igw-http
+    containersslPortName: igw-https
+
+  #Service Mesh (Istio) to take care of load-balancing
+  serviceMeshCheck: *serviceMeshEnabled
+
+  #Enabled when deployed in Ipv6 cluster
+  isIpv6Enabled: false
+
+  # Late arrival handling
+  isSbiTimerEnabled: false
+  publishHeaders: false
+  sbiTimerTimezone: GMT
+
+  #It is preferred to use fixed size thread pool as this ensures all threads are
+  #created during startup as thread creation during runtime is expensive and can
+  #have impact on performance. To create fixed size thread pool, corePoolSize &
+  #maxPoolSize should be same.
+  applicationThreadPoolConfig:
+    corePoolSize: 16
+    maxPoolSize: 16
+    queueCapacity: 3300
+
+  deployment:
+    customExtension:
+      annotations: {
+        sidecar.istio.io/proxyCPU: '4',
+        sidecar.istio.io/proxyMemory: '1Gi',
+        sidecar.istio.io/proxyCPULimit: '4',
+        sidecar.istio.io/proxyMemoryLimit: '128Mi',
+  # Enable this section for CNLB support (Below values are for example purpose, please update values according to CNLB deployment in setup)
+  #         k8s.v1.cni.cncf.io/networks: default/nf-sig2-int10@nf-sig2-int10,
+  #         oracle.com.cnc/cnlb: '[{"backendPortName": "igw-http","cnlbIp": "10.10.10.10","cnlbPort": "80"}]'
+
+  # Enable this section for service-mesh based installation:
+  #         traffic.sidecar.istio.io/excludeOutboundPorts: "9000,8095,8096,7,53",
+  #         traffic.sidecar.istio.io/excludeInboundPorts: "9000,8095,8096,7,53"
+      }
+
+  # The sidecar (istio url) when deployed in serviceMesh
+  # Default value: http://127.0.0.1:15020/quitquitquit
+  istioSidecarQuitUrl: *istioSidecarQuitUrl
+  # Default value: http://127.0.0.1:15020/ready
+  istioSidecarReadyUrl: *istioSidecarReadyUrl
+  # To maintain exact replicas during upgrade and rollback
+  rollingUpdate:
+    maxUnavailable: 25%
+    maxSurge: 25%
+  # Number of Pods that will be unavailable during a disruption.
+  maxUnavailable: 1
+  # enable jaeger telemetry tracing
+  jaegerTelemetryTracingEnabled: *tracingEnabled
+
+  openTelemetry:
+    jaeger:
+      httpExporter:
+        host: *envJaegerCollectorHost
+        port: *envJaegerCollectorPort
+      probabilisticSampler: *tracingSamplerRatio
+
+  log:
+    level:
+      root: WARN
+      ingress: WARN
+      oauth: WARN
+
+  #keep alive settings
+  ingressServer:
+    keepAlive:
+      enabled: false
+      idealTime: 10  #in seconds
+      count: 3
+      interval: 10 #in seconds
+
+  # Common configuration service
+  <<: *commonCfgSvc
+ # commonCfgClient:
+ #   enabled: false
+ # commonCfgServer:
+ #   port:
+ # For changing commonCfgClient.enabled or commonCfgServer.port value, remove comment from the above respective lines.
+  dbConfig:
+    <<: *dbCommonConfig
+    secretName: *dbCredSecretNameRef
+   # dbName: occnp_commonconfig
+   # dbHost: mysql-connectivity-service.ns-db
+   # dbPort: 3306
+   # dbUNameLiteral: mysql-username
+   # dbPwdLiteral: mysql-password
+   # For changing dbName, dbHost, dbPort, dbUNameLiteral or dbPwdLiteral value, remove comment from the above respective lines.
+
+  #---- User-Agent header validator configuration - BEGIN ----
+  #Mode of configuration. Can be either HELM or REST
+  userAgentHeaderValidationConfigMode: HELM
+  userAgentHeaderValidation:
+    enabled: false
+    validationType: relaxed
+    # List of consumer NF Types to be matched against the value of User-Agent header in the request
+    consumerNfTypes:
+      - "SMF"
+      - "AMF"
+  #---- User-Agent header validator configuration - END ----
+
+  #Cipher Suites to be enabled on client side
+  cipherSuites: *cipherSuites
+  allowedCipherSuites: *allowedCipherSuites
+  clientDisabledExtension: null
+  serverDisabledExtension: null
+  tlsNamedGroups: null
+  clientSignatureSchemes: null
+
+  # ----OAUTH CONFIGURATION - BEGIN ----
+  oauthValidatorEnabled: false
+  nfInstanceId: 6faf1bbc-6e4a-4454-a507-a14ef8e1bc11
+  producerScope: npcf-smpolicycontrol, npcf-am-policy-control, npcf-ue-policy-control, npcf-policyauthorization
+  allowedClockSkewSeconds: 0
+  nrfPublicKeyKubeSecret: ''
+  nrfPublicKeyKubeNamespace: ''
+  validationType: relaxed
+  producerPlmnMNC: '123'
+  producerPlmnMCC: '456'
+  nfType: PCF
+  # ----OAUTH CONFIGURATION - END ----
+
+  # ----tlsVersionSupportForKubeApiServer CONFIGURATION - BEGIN ----
+  tlsVersionSupportForKubeApiServer:
+    enabled: false
+    kubeApiServerTlsVersion: *kubeApiServerTlsVersion # Should be either TLSv1.3 or TLSv1.2, comma separated values is not supported
+    cipherSuites: # if TLSv1.2 is configured, comment out the first 3 TLSv1.3 ciphers and uncomment the other TLSv1.2 ciphers
+      - TLS_AES_256_GCM_SHA384
+      - TLS_AES_128_GCM_SHA256
+      - TLS_CHACHA20_POLY1305_SHA256
+      # - TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384
+      # - TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384
+      # - TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256
+      # - TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256
+      # - TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256
+    # List of all the secrets to be volume mounted
+    featureSecrets: # When the above feature flag is enabled, configured secrets in all the features shall be configured below, otherwise helm upgrade/install will fail.
+      - ocingress-secret-sasl
+      - occnp-gateway-secret
+  # ----tlsVersionSupportForKubeApiServer CONFIGURATION - END ----
+
+  # ---- ENHANCED IGW READINESS CONFIGURATION ------
+  # Flag to configure the readiness related configuration in HELM or REST mode
+  readinessConfigMode: HELM
+  readinessCheckEnabled: false
+  readinessIndicatorPollingInterval: 3000
+  # Configuration for readiness logic
+  readinessConfig:
+    serviceProfiles:
+      - id: "Readiness-profile-DBStatus"
+        url: http://{{ template "service-name-app-info" . }}:{{ .Values.global.containerPorts.appInfoHttp  }}/status/category/realtimedatabase
+        responseCode: 200
+        responseBody: "Running"
+        onExceptionUsePreviousState: true
+        initialState: "ACCEPTING_TRAFFIC"
+        requestTimeout: 2000
+  # ------ ENHANCED IGW READINESS CONFIGURATION  - END ------
+
+  # In case of ASPEN Service Mesh enabled, to support clear text traffic from outside of the cluster below flag needs to be true.
+  istioIngressTlsSupport:
+    ingressGateway: false
+
+  dnsSrv:
+    port: *svcAlternateRouteServiceHttp #Alternate-route port for scheme 'http'. Change is required if the scheme below changes.
+    scheme: http
+
+
+  #If xfccHeader Validation needs to be set, then set enabled to true and configure the nfList according to entries in the incoming xfcc header
+  #matchCerts will start matching from the right most cert entry in the xfcc header, matchField denotes the entry that needs to be matched against scpList
+  global:
+    # If Static load balancer IP needs to be set, then set staticIpAddressEnabled flag to true and provide value for staticIpAddress
+    # Else random IP will be assigned by the External LoadBalancer from its IP Pool
+    staticIpAddressEnabled: false
+    staticIpAddress: ''
+    xfccHeaderValidation:
+      validation:
+        enabled: false
+        peerList:
+          - name: scp.com
+          - name: smf.com
+          - name: amf.com
+          - name: scp1.com
+            enabled: true
+          - name: scp2.com
+          - name: scp3.com
+            enabled: false
+          - name: xyz.test.com
+            enabled: true
+            scheme: http
+            type: virtual
+          - name: abc.test.com
+            enabled: true
+            scheme: https
+            type: virtual
+          - name: xfcc.test.com
+            enabled: false
+            scheme: http
+            type: virtual
+        matchCerts: -1
+        matchField: DNS
+        dnsResolutionInterval: 300000 #this scheduler will be used to resolved failed FQDNS in interval of milliseconds
+
+  #We support ServerHeader Configuration Mode as REST, the feature flag for "server" header will need to be enabled through Rest configuration.
+  serverHeaderConfigMode: REST
+
+
+  routesConfig:
+    - id: sm_create_session_route
+      uri: http://{{ .Release.Name }}-occnp-pcf-sm:{{ .Values.global.servicePorts.pcfSmServiceHttp }}
+      path: /npcf-smpolicycontrol/*/sm-policies
+      order: 1
+      method: POST
+      readBodyForLog: true
+      filters:
+        subLog: true,CREATE,SM
+        customReqHeaderEntryFilter:
+          headers:
+            - methods:
+              - POST
+              headersList:
+                - headerName: 3gpp-Sbi-Message-Priority
+                  defaultVal: 24
+                  source: incomingReq
+                  sourceHeader: 3gpp-Sbi-Message-Priority
+                  override: false
+                - headerName: oc-policy-udr-group-id-list
+                  source: incomingReq
+                  sourceHeader: oc-policy-udr-group-id-list
+                  override: false
+        controlledShutdownFilter:
+          applicableShutdownStates:
+            - PARTIAL_SHUTDOWN
+            - COMPLETE_SHUTDOWN
+          unsupportedOperations:
+            - POST
+      metadata:
+        #Configuration done at route level will take precedence over same configuration done at global level
+        xfccHeaderValidation:
+          validationEnabled: false
+        configurableErrorCodes:
+          enabled: true
+          #errorProfileName are always defined at global level
+          errorScenarios:
+            - exceptionType: "XFCC_HEADER_INVALID"
+              errorProfileName: "ERR_1300"
+            - exceptionType: "XFCC_HEADER_VALIDATION_FAILURE"
+              errorProfileName: "ERR_1300"
+            - exceptionType: "XFCC_HEADER_NOT_PRESENT_OR_EMPTY"
+              errorProfileName: "ERR_1301"
+            - exceptionType: "XFCC_MATCHCERTCOUNT_GREATER_THAN_CERTS_IN_HEADER"
+              errorProfileName: "ERR_1302"
+    - id: sm_delete_session_route
+      uri: http://{{ .Release.Name }}-occnp-pcf-sm:{{ .Values.global.servicePorts.pcfSmServiceHttp }}
+      path: /npcf-smpolicycontrol/*/sm-policies/{policy-id}/delete
+      order: 2
+      method: POST
+      filters:
+        subLog: true,DELETE,SM
+        customReqHeaderEntryFilter:
+          headers:
+            - methods:
+              - POST
+              headersList:
+                - headerName: 3gpp-Sbi-Message-Priority
+                  defaultVal: 16
+                  source: incomingReq
+                  sourceHeader: 3gpp-Sbi-Message-Priority
+                  override: false
+        controlledShutdownFilter:
+          applicableShutdownStates:
+            - COMPLETE_SHUTDOWN
+          unsupportedOperations:
+            - POST
+      metadata:
+        #Configuration done at route level will take precedence over same configuration done at global level
+        xfccHeaderValidation:
+          validationEnabled: false
+        configurableErrorCodes:
+          enabled: true
+          #errorProfileName are always defined at global level
+          errorScenarios:
+            - exceptionType: "XFCC_HEADER_INVALID"
+              errorProfileName: "ERR_1300"
+            - exceptionType: "XFCC_HEADER_VALIDATION_FAILURE"
+              errorProfileName: "ERR_1300"
+            - exceptionType: "XFCC_HEADER_NOT_PRESENT_OR_EMPTY"
+              errorProfileName: "ERR_1301"
+            - exceptionType: "XFCC_MATCHCERTCOUNT_GREATER_THAN_CERTS_IN_HEADER"
+              errorProfileName: "ERR_1302"
+    - id: sm_update_session_route
+      uri: http://{{ .Release.Name }}-occnp-pcf-sm:{{ .Values.global.servicePorts.pcfSmServiceHttp }}
+      path: /npcf-smpolicycontrol/*/sm-policies/{policy-id}/update
+      order: 3
+      method: POST
+      readBodyForLog: true
+      filters:
+        subLog: true,UPDATE,SM
+        customReqHeaderEntryFilter:
+          headers:
+            - methods:
+              - POST
+              headersList:
+                - headerName: 3gpp-Sbi-Message-Priority
+                  defaultVal: 18
+                  source: incomingReq
+                  sourceHeader: 3gpp-Sbi-Message-Priority
+                  override: false
+        controlledShutdownFilter:
+          applicableShutdownStates:
+            - COMPLETE_SHUTDOWN
+          unsupportedOperations:
+            - POST
+      metadata:
+        #Configuration done at route level will take precedence over same configuration done at global level
+        xfccHeaderValidation:
+          validationEnabled: false
+        configurableErrorCodes:
+          enabled: true
+          #errorProfileName are always defined at global level
+          errorScenarios:
+            - exceptionType: "XFCC_HEADER_INVALID"
+              errorProfileName: "ERR_1300"
+            - exceptionType: "XFCC_HEADER_VALIDATION_FAILURE"
+              errorProfileName: "ERR_1300"
+            - exceptionType: "XFCC_HEADER_NOT_PRESENT_OR_EMPTY"
+              errorProfileName: "ERR_1301"
+            - exceptionType: "XFCC_MATCHCERTCOUNT_GREATER_THAN_CERTS_IN_HEADER"
+              errorProfileName: "ERR_1302"
+    - id: udr_notify_route
+      uri: http://{{ .Release.Name }}-occnp-udr-connector:{{ .Values.global.servicePorts.udrConnectorHttp }}
+      path: /udrservice/notification/{ueid}
+      order: 4
+      method: POST
+      readBodyForLog: true
+      filters:
+        subLog: true,NOTIFY,UDR
+        customReqHeaderEntryFilter:
+          headers:
+            - methods:
+              - POST
+              headersList:
+                - headerName: 3gpp-Sbi-Message-Priority
+                  defaultVal: 18
+                  source: incomingReq
+                  sourceHeader: 3gpp-Sbi-Message-Priority
+                  override: false
+        controlledShutdownFilter:
+          applicableShutdownStates:
+            - COMPLETE_SHUTDOWN
+          unsupportedOperations:
+            - POST
+      metadata:
+        #Configuration done at route level will take precedence over same configuration done at global level
+        oauthValidator:
+          enabled: false
+        xfccHeaderValidation:
+          validationEnabled: false
+        configurableErrorCodes:
+          enabled: true
+          #errorProfileName are always defined at global level
+          errorScenarios:
+            - exceptionType: "XFCC_HEADER_INVALID"
+              errorProfileName: "ERR_1300"
+            - exceptionType: "XFCC_HEADER_VALIDATION_FAILURE"
+              errorProfileName: "ERR_1300"
+            - exceptionType: "XFCC_HEADER_NOT_PRESENT_OR_EMPTY"
+              errorProfileName: "ERR_1301"
+            - exceptionType: "XFCC_MATCHCERTCOUNT_GREATER_THAN_CERTS_IN_HEADER"
+              errorProfileName: "ERR_1302"
+            - exceptionType: "OAUTH_TOKEN_VALIDATION_FAILURE"
+              errorProfileName: "ERR_1400"
+            - exceptionType: "OAUTH_TOKEN_ABSENCE"
+              errorProfileName: "ERR_1401"
+    - id: chf_terminate_route
+      uri: http://{{ .Release.Name }}-occnp-chf-connector:{{ .Values.global.servicePorts.chfConnectorHttp }}
+      path: /chfservice/spending-limit/terminate
+      order: 5
+      method: POST
+      readBodyForLog: true
+      filters:
+        subLog: true,TERMINATE,CHF
+        customReqHeaderEntryFilter:
+          headers:
+            - methods:
+              - POST
+              headersList:
+                - headerName: 3gpp-Sbi-Message-Priority
+                  defaultVal: 18
+                  source: incomingReq
+                  sourceHeader: 3gpp-Sbi-Message-Priority
+                  override: false
+        controlledShutdownFilter:
+          applicableShutdownStates:
+            - COMPLETE_SHUTDOWN
+          unsupportedOperations:
+            - POST
+      metadata:
+        #Configuration done at route level will take precedence over same configuration done at global level
+        xfccHeaderValidation:
+          validationEnabled: false
+        configurableErrorCodes:
+          enabled: true
+          #errorProfileName are always defined at global level
+          errorScenarios:
+            - exceptionType: "XFCC_HEADER_INVALID"
+              errorProfileName: "ERR_1300"
+            - exceptionType: "XFCC_HEADER_VALIDATION_FAILURE"
+              errorProfileName: "ERR_1300"
+            - exceptionType: "XFCC_HEADER_NOT_PRESENT_OR_EMPTY"
+              errorProfileName: "ERR_1301"
+            - exceptionType: "XFCC_MATCHCERTCOUNT_GREATER_THAN_CERTS_IN_HEADER"
+              errorProfileName: "ERR_1302"
+    - id: chf_notify_route
+      uri: http://{{ .Release.Name }}-occnp-chf-connector:{{ .Values.global.servicePorts.chfConnectorHttp }}
+      path: /chfservice/spending-limit/notify
+      order: 6
+      method: POST
+      readBodyForLog: true
+      filters:
+        subLog: true,NOTIFY,CHF
+        customReqHeaderEntryFilter:
+          headers:
+            - methods:
+              - POST
+              headersList:
+                - headerName: 3gpp-Sbi-Message-Priority
+                  defaultVal: 18
+                  source: incomingReq
+                  sourceHeader: 3gpp-Sbi-Message-Priority
+                  override: false
+        controlledShutdownFilter:
+          applicableShutdownStates:
+            - COMPLETE_SHUTDOWN
+          unsupportedOperations:
+            - POST
+      metadata:
+        #Configuration done at route level will take precedence over same configuration done at global level
+        oauthValidator:
+          enabled: false
+        xfccHeaderValidation:
+          validationEnabled: false
+        configurableErrorCodes:
+          enabled: true
+          #errorProfileName are always defined at global level
+          errorScenarios:
+            - exceptionType: "XFCC_HEADER_INVALID"
+              errorProfileName: "ERR_1300"
+            - exceptionType: "XFCC_HEADER_VALIDATION_FAILURE"
+              errorProfileName: "ERR_1300"
+            - exceptionType: "XFCC_HEADER_NOT_PRESENT_OR_EMPTY"
+              errorProfileName: "ERR_1301"
+            - exceptionType: "XFCC_MATCHCERTCOUNT_GREATER_THAN_CERTS_IN_HEADER"
+              errorProfileName: "ERR_1302"
+            - exceptionType: "OAUTH_TOKEN_VALIDATION_FAILURE"
+              errorProfileName: "ERR_1400"
+            - exceptionType: "OAUTH_TOKEN_ABSENCE"
+              errorProfileName: "ERR_1401"
+    - id: pa_create_session_route
+      uri: http://{{ .Release.Name }}-occnp-pcf-sm:{{ .Values.global.servicePorts.pcfSmServiceHttp }}
+      path: /npcf-policyauthorization/*/app-sessions
+      order: 7
+      method: POST
+      readBodyForLog: true
+      filters:
+        subLog: true,CREATE,PA
+        customReqHeaderEntryFilter:
+          headers:
+            - methods:
+              - POST
+              headersList:
+                - headerName: 3gpp-Sbi-Message-Priority
+                  defaultVal: 24
+                  source: incomingReq
+                  sourceHeader: 3gpp-Sbi-Message-Priority
+                  override: false
+        controlledShutdownFilter:
+          applicableShutdownStates:
+            - PARTIAL_SHUTDOWN
+            - COMPLETE_SHUTDOWN
+          unsupportedOperations:
+            - POST
+      metadata:
+        #Configuration done at route level will take precedence over same configuration done at global level
+        xfccHeaderValidation:
+          validationEnabled: false
+        configurableErrorCodes:
+          enabled: true
+          #errorProfileName are always defined at global level
+          errorScenarios:
+            - exceptionType: "XFCC_HEADER_INVALID"
+              errorProfileName: "ERR_1300"
+            - exceptionType: "XFCC_HEADER_VALIDATION_FAILURE"
+              errorProfileName: "ERR_1300"
+            - exceptionType: "XFCC_HEADER_NOT_PRESENT_OR_EMPTY"
+              errorProfileName: "ERR_1301"
+            - exceptionType: "XFCC_MATCHCERTCOUNT_GREATER_THAN_CERTS_IN_HEADER"
+              errorProfileName: "ERR_1302"
+    - id: pa_delete_session_route
+      uri: http://{{ .Release.Name }}-occnp-pcf-sm:{{ .Values.global.servicePorts.pcfSmServiceHttp }}
+      path: /npcf-policyauthorization/*/app-sessions/{policy-id}/delete
+      order: 8
+      method: POST
+      filters:
+        subLog: true,DELETE,PA
+        customReqHeaderEntryFilter:
+          headers:
+            - methods:
+              - POST
+              headersList:
+                - headerName: 3gpp-Sbi-Message-Priority
+                  defaultVal: 16
+                  source: incomingReq
+                  sourceHeader: 3gpp-Sbi-Message-Priority
+                  override: false
+        controlledShutdownFilter:
+          applicableShutdownStates:
+            - COMPLETE_SHUTDOWN
+          unsupportedOperations:
+            - POST
+      metadata:
+        #Configuration done at route level will take precedence over same configuration done at global level
+        xfccHeaderValidation:
+          validationEnabled: false
+        configurableErrorCodes:
+          enabled: true
+          #errorProfileName are always defined at global level
+          errorScenarios:
+            - exceptionType: "XFCC_HEADER_INVALID"
+              errorProfileName: "ERR_1300"
+            - exceptionType: "XFCC_HEADER_VALIDATION_FAILURE"
+              errorProfileName: "ERR_1300"
+            - exceptionType: "XFCC_HEADER_NOT_PRESENT_OR_EMPTY"
+              errorProfileName: "ERR_1301"
+            - exceptionType: "XFCC_MATCHCERTCOUNT_GREATER_THAN_CERTS_IN_HEADER"
+              errorProfileName: "ERR_1302"
+    - id: pa_update_session_route
+      uri: http://{{ .Release.Name }}-occnp-pcf-sm:{{ .Values.global.servicePorts.pcfSmServiceHttp }}
+      path: /npcf-policyauthorization/*/app-sessions/{policy-id}
+      order: 9
+      method: PATCH
+      filters:
+        subLog: true,UPDATE,PA
+        customReqHeaderEntryFilter:
+          headers:
+            - methods:
+              - PATCH
+              headersList:
+                - headerName: 3gpp-Sbi-Message-Priority
+                  defaultVal: 18
+                  source: incomingReq
+                  sourceHeader: 3gpp-Sbi-Message-Priority
+                  override: false
+        controlledShutdownFilter:
+          applicableShutdownStates:
+            - COMPLETE_SHUTDOWN
+          unsupportedOperations:
+            - PATCH
+      metadata:
+        #Configuration done at route level will take precedence over same configuration done at global level
+        xfccHeaderValidation:
+          validationEnabled: false
+        configurableErrorCodes:
+          enabled: true
+          #errorProfileName are always defined at global level
+          errorScenarios:
+            - exceptionType: "XFCC_HEADER_INVALID"
+              errorProfileName: "ERR_1300"
+            - exceptionType: "XFCC_HEADER_VALIDATION_FAILURE"
+              errorProfileName: "ERR_1300"
+            - exceptionType: "XFCC_HEADER_NOT_PRESENT_OR_EMPTY"
+              errorProfileName: "ERR_1301"
+            - exceptionType: "XFCC_MATCHCERTCOUNT_GREATER_THAN_CERTS_IN_HEADER"
+              errorProfileName: "ERR_1302"
+    - id: pa_events_subscription_route
+      uri: http://{{ .Release.Name }}-occnp-pcf-sm:{{ .Values.global.servicePorts.pcfSmServiceHttp }}
+      path: /npcf-policyauthorization/*/app-sessions/{policy-id}/events-subscription
+      order: 10
+      method: PUT
+      filters:
+        subLog: true,UPDATE,PA
+        customReqHeaderEntryFilter:
+          headers:
+            - methods:
+              - PUT
+              headersList:
+                - headerName: 3gpp-Sbi-Message-Priority
+                  defaultVal: 18
+                  source: incomingReq
+                  sourceHeader: 3gpp-Sbi-Message-Priority
+                  override: false
+        controlledShutdownFilter:
+          applicableShutdownStates:
+            - COMPLETE_SHUTDOWN
+          unsupportedOperations:
+            - PUT
+      metadata:
+        #Configuration done at route level will take precedence over same configuration done at global level
+        xfccHeaderValidation:
+          validationEnabled: false
+        configurableErrorCodes:
+          enabled: true
+          #errorProfileName are always defined at global level
+          errorScenarios:
+            - exceptionType: "XFCC_HEADER_INVALID"
+              errorProfileName: "ERR_1300"
+            - exceptionType: "XFCC_HEADER_VALIDATION_FAILURE"
+              errorProfileName: "ERR_1300"
+            - exceptionType: "XFCC_HEADER_NOT_PRESENT_OR_EMPTY"
+              errorProfileName: "ERR_1301"
+            - exceptionType: "XFCC_MATCHCERTCOUNT_GREATER_THAN_CERTS_IN_HEADER"
+              errorProfileName: "ERR_1302"
+    - id: pa_events_unsubscription_route
+      uri: http://{{ .Release.Name }}-occnp-pcf-sm:{{ .Values.global.servicePorts.pcfSmServiceHttp }}
+      path: /npcf-policyauthorization/*/app-sessions/{policy-id}/events-subscription
+      order: 11
+      method: DELETE
+      filters:
+        subLog: true,UPDATE,PA
+        customReqHeaderEntryFilter:
+          headers:
+            - methods:
+              - DELETE
+              headersList:
+                - headerName: 3gpp-Sbi-Message-Priority
+                  defaultVal: 18
+                  source: incomingReq
+                  sourceHeader: 3gpp-Sbi-Message-Priority
+                  override: false
+        controlledShutdownFilter:
+          applicableShutdownStates:
+            - COMPLETE_SHUTDOWN
+          unsupportedOperations:
+            - DELETE
+      metadata:
+        #Configuration done at route level will take precedence over same configuration done at global level
+        xfccHeaderValidation:
+          validationEnabled: false
+        configurableErrorCodes:
+          enabled: true
+          #errorProfileName are always defined at global level
+          errorScenarios:
+            - exceptionType: "XFCC_HEADER_INVALID"
+              errorProfileName: "ERR_1300"
+            - exceptionType: "XFCC_HEADER_VALIDATION_FAILURE"
+              errorProfileName: "ERR_1300"
+            - exceptionType: "XFCC_HEADER_NOT_PRESENT_OR_EMPTY"
+              errorProfileName: "ERR_1301"
+            - exceptionType: "XFCC_MATCHCERTCOUNT_GREATER_THAN_CERTS_IN_HEADER"
+              errorProfileName: "ERR_1302"
+    - id: reverse_nrf_notify_service
+      uri: http://{{ .Release.Name }}-occnp-nrf-client-nfmanagement:{{ .Values.global.servicePorts.nrfClientNfManagementHttp }}
+      path: /nnrf-client/**
+      order: 12
+      method: POST
+      filters:
+        controlledShutdownFilter:
+          applicableShutdownStates:
+            - COMPLETE_SHUTDOWN
+          unsupportedOperations:
+            - POST
+      metadata:
+        #Configuration done at route level will take precedence over same configuration done at global level
+        oauthValidator:
+          enabled: false
+        xfccHeaderValidation:
+          validationEnabled: false
+        configurableErrorCodes:
+          enabled: true
+          #errorProfileName are always defined at global level
+          errorScenarios:
+            - exceptionType: "XFCC_HEADER_INVALID"
+              errorProfileName: "ERR_1300"
+            - exceptionType: "XFCC_HEADER_VALIDATION_FAILURE"
+              errorProfileName: "ERR_1300"
+            - exceptionType: "XFCC_HEADER_NOT_PRESENT_OR_EMPTY"
+              errorProfileName: "ERR_1301"
+            - exceptionType: "XFCC_MATCHCERTCOUNT_GREATER_THAN_CERTS_IN_HEADER"
+              errorProfileName: "ERR_1302"
+            - exceptionType: "OAUTH_TOKEN_VALIDATION_FAILURE"
+              errorProfileName: "ERR_1400"
+            - exceptionType: "OAUTH_TOKEN_ABSENCE"
+              errorProfileName: "ERR_1401"
+    - id: reverse_soapconnector_service
+      uri: http://{{ .Release.Name }}-occnp-soap-connector:{{ .Values.global.servicePorts.soapConnectorHttp }}
+      path: /pcrf/PCRFDataInfo/**
+      order: 13
+      method: POST
+      filters:
+        controlledShutdownFilter:
+          applicableShutdownStates:
+            - COMPLETE_SHUTDOWN
+          unsupportedOperations:
+            - POST
+      metadata:
+        #Configuration done at route level will take precedence over same configuration done at global level
+        xfccHeaderValidation:
+          validationEnabled: false
+        configurableErrorCodes:
+          enabled: true
+          #errorProfileName are always defined at global level
+          errorScenarios:
+            - exceptionType: "XFCC_HEADER_INVALID"
+              errorProfileName: "ERR_1300"
+            - exceptionType: "XFCC_HEADER_VALIDATION_FAILURE"
+              errorProfileName: "ERR_1300"
+            - exceptionType: "XFCC_HEADER_NOT_PRESENT_OR_EMPTY"
+              errorProfileName: "ERR_1301"
+            - exceptionType: "XFCC_MATCHCERTCOUNT_GREATER_THAN_CERTS_IN_HEADER"
+              errorProfileName: "ERR_1302"
+    - id: n1_message_notify
+      uri: http://{{ .Release.Name }}-occnp-pcf-ue:{{ .Values.global.servicePorts.pcfUeServiceHttp }}
+      path: /namf-comm/*/ue-contexts/{ueid}/n1-n2-messages/notify
+      order: 14
+      method: POST
+      readBodyForLog: true
+      filters:
+        subLog: true,NOTIFY,UE
+        customReqHeaderEntryFilter:
+          headers:
+            - methods:
+              - POST
+              headersList:
+                - headerName: 3gpp-Sbi-Message-Priority
+                  defaultVal: 18
+                  source: incomingReq
+                  sourceHeader: 3gpp-Sbi-Message-Priority
+                  override: false
+        controlledShutdownFilter:
+          applicableShutdownStates:
+            - COMPLETE_SHUTDOWN
+          unsupportedOperations:
+            - POST
+      metadata:
+        #Configuration done at route level will take precedence over same configuration done at global level
+        xfccHeaderValidation:
+          validationEnabled: false
+        configurableErrorCodes:
+          enabled: true
+          #errorProfileName are always defined at global level
+          errorScenarios:
+            - exceptionType: "XFCC_HEADER_INVALID"
+              errorProfileName: "ERR_1300"
+            - exceptionType: "XFCC_HEADER_VALIDATION_FAILURE"
+              errorProfileName: "ERR_1300"
+            - exceptionType: "XFCC_HEADER_NOT_PRESENT_OR_EMPTY"
+              errorProfileName: "ERR_1301"
+            - exceptionType: "XFCC_MATCHCERTCOUNT_GREATER_THAN_CERTS_IN_HEADER"
+              errorProfileName: "ERR_1302"
+    - id: am_create_session_route
+      uri: http://{{ .Release.Name }}-occnp-pcf-am:{{ .Values.global.servicePorts.pcfAmServiceHttp }}
+      path: /npcf-am-policy-control/*/policies
+      order: 15
+      method: POST
+      readBodyForLog: true
+      filters:
+        subLog: true,CREATE,AM
+        customReqHeaderEntryFilter:
+          headers:
+            - methods:
+              - POST
+              headersList:
+                - headerName: 3gpp-Sbi-Message-Priority
+                  defaultVal: 24
+                  source: incomingReq
+                  sourceHeader: 3gpp-Sbi-Message-Priority
+                  override: false
+                - headerName: oc-policy-udr-group-id-list
+                  source: incomingReq
+                  sourceHeader: oc-policy-udr-group-id-list
+                  override: false
+        controlledShutdownFilter:
+          applicableShutdownStates:
+            - PARTIAL_SHUTDOWN
+            - COMPLETE_SHUTDOWN
+          unsupportedOperations:
+            - POST
+      metadata:
+        #Configuration done at route level will take precedence over same configuration done at global level
+        xfccHeaderValidation:
+          validationEnabled: false
+        configurableErrorCodes:
+          enabled: true
+          #errorProfileName are always defined at global level
+          errorScenarios:
+            - exceptionType: "XFCC_HEADER_INVALID"
+              errorProfileName: "ERR_1300"
+            - exceptionType: "XFCC_HEADER_VALIDATION_FAILURE"
+              errorProfileName: "ERR_1300"
+            - exceptionType: "XFCC_HEADER_NOT_PRESENT_OR_EMPTY"
+              errorProfileName: "ERR_1301"
+            - exceptionType: "XFCC_MATCHCERTCOUNT_GREATER_THAN_CERTS_IN_HEADER"
+              errorProfileName: "ERR_1302"
+    - id: am_delete_session_route
+      uri: http://{{ .Release.Name }}-occnp-pcf-am:{{ .Values.global.servicePorts.pcfAmServiceHttp }}
+      path: /npcf-am-policy-control/*/policies/{policy-id}
+      order: 16
+      method: DELETE
+      filters:
+        subLog: true,DELETE,AM
+        customReqHeaderEntryFilter:
+          headers:
+            - methods:
+              - DELETE
+              headersList:
+                - headerName: 3gpp-Sbi-Message-Priority
+                  defaultVal: 16
+                  source: incomingReq
+                  sourceHeader: 3gpp-Sbi-Message-Priority
+                  override: false
+        controlledShutdownFilter:
+          applicableShutdownStates:
+            - COMPLETE_SHUTDOWN
+          unsupportedOperations:
+            - DELETE
+      metadata:
+        #Configuration done at route level will take precedence over same configuration done at global level
+        xfccHeaderValidation:
+          validationEnabled: false
+        configurableErrorCodes:
+          enabled: true
+          #errorProfileName are always defined at global level
+          errorScenarios:
+            - exceptionType: "XFCC_HEADER_INVALID"
+              errorProfileName: "ERR_1300"
+            - exceptionType: "XFCC_HEADER_VALIDATION_FAILURE"
+              errorProfileName: "ERR_1300"
+            - exceptionType: "XFCC_HEADER_NOT_PRESENT_OR_EMPTY"
+              errorProfileName: "ERR_1301"
+            - exceptionType: "XFCC_MATCHCERTCOUNT_GREATER_THAN_CERTS_IN_HEADER"
+              errorProfileName: "ERR_1302"
+    - id: am_update_session_route
+      uri: http://{{ .Release.Name }}-occnp-pcf-am:{{ .Values.global.servicePorts.pcfAmServiceHttp }}
+      path: /npcf-am-policy-control/*/policies/{policy-id}/update
+      order: 17
+      method: POST
+      readBodyForLog: true
+      filters:
+        subLog: true,UPDATE,AM
+        customReqHeaderEntryFilter:
+          headers:
+            - methods:
+              - POST
+              headersList:
+                - headerName: 3gpp-Sbi-Message-Priority
+                  defaultVal: 18
+                  source: incomingReq
+                  sourceHeader: 3gpp-Sbi-Message-Priority
+                  override: false
+        controlledShutdownFilter:
+          applicableShutdownStates:
+            - COMPLETE_SHUTDOWN
+          unsupportedOperations:
+            - POST
+      metadata:
+        #Configuration done at route level will take precedence over same configuration done at global level
+        xfccHeaderValidation:
+          validationEnabled: false
+        configurableErrorCodes:
+          enabled: true
+          #errorProfileName are always defined at global level
+          errorScenarios:
+            - exceptionType: "XFCC_HEADER_INVALID"
+              errorProfileName: "ERR_1300"
+            - exceptionType: "XFCC_HEADER_VALIDATION_FAILURE"
+              errorProfileName: "ERR_1300"
+            - exceptionType: "XFCC_HEADER_NOT_PRESENT_OR_EMPTY"
+              errorProfileName: "ERR_1301"
+            - exceptionType: "XFCC_MATCHCERTCOUNT_GREATER_THAN_CERTS_IN_HEADER"
+              errorProfileName: "ERR_1302"
+    - id: ue_create_session_route
+      uri: http://{{ .Release.Name }}-occnp-pcf-ue:{{ .Values.global.servicePorts.pcfUeServiceHttp }}
+      path: /npcf-ue-policy-control/*/policies
+      order: 18
+      method: POST
+      readBodyForLog: true
+      filters:
+        subLog: true,CREATE,UE
+        customReqHeaderEntryFilter:
+          headers:
+            - methods:
+              - POST
+              headersList:
+                - headerName: 3gpp-Sbi-Message-Priority
+                  defaultVal: 24
+                  source: incomingReq
+                  sourceHeader: 3gpp-Sbi-Message-Priority
+                  override: false
+                - headerName: oc-policy-udr-group-id-list
+                  source: incomingReq
+                  sourceHeader: oc-policy-udr-group-id-list
+                  override: false
+        controlledShutdownFilter:
+          applicableShutdownStates:
+            - PARTIAL_SHUTDOWN
+            - COMPLETE_SHUTDOWN
+          unsupportedOperations:
+            - POST
+      metadata:
+        #Configuration done at route level will take precedence over same configuration done at global level
+        xfccHeaderValidation:
+          validationEnabled: false
+        configurableErrorCodes:
+          enabled: true
+          #errorProfileName are always defined at global level
+          errorScenarios:
+            - exceptionType: "XFCC_HEADER_INVALID"
+              errorProfileName: "ERR_1300"
+            - exceptionType: "XFCC_HEADER_VALIDATION_FAILURE"
+              errorProfileName: "ERR_1300"
+            - exceptionType: "XFCC_HEADER_NOT_PRESENT_OR_EMPTY"
+              errorProfileName: "ERR_1301"
+            - exceptionType: "XFCC_MATCHCERTCOUNT_GREATER_THAN_CERTS_IN_HEADER"
+              errorProfileName: "ERR_1302"
+    - id: ue_delete_session_route
+      uri: http://{{ .Release.Name }}-occnp-pcf-ue:{{ .Values.global.servicePorts.pcfUeServiceHttp }}
+      path: /npcf-ue-policy-control/*/policies/{policy-id}
+      order: 19
+      method: DELETE
+      filters:
+        subLog: true,DELETE,UE
+        customReqHeaderEntryFilter:
+          headers:
+            - methods:
+              - DELETE
+              headersList:
+                - headerName: 3gpp-Sbi-Message-Priority
+                  defaultVal: 16
+                  source: incomingReq
+                  sourceHeader: 3gpp-Sbi-Message-Priority
+                  override: false
+        controlledShutdownFilter:
+          applicableShutdownStates:
+            - COMPLETE_SHUTDOWN
+          unsupportedOperations:
+            - DELETE
+      metadata:
+        #Configuration done at route level will take precedence over same configuration done at global level
+        xfccHeaderValidation:
+         validationEnabled: false
+        configurableErrorCodes:
+          enabled: true
+          #errorProfileName are always defined at global level
+          errorScenarios:
+            - exceptionType: "XFCC_HEADER_INVALID"
+              errorProfileName: "ERR_1300"
+            - exceptionType: "XFCC_HEADER_VALIDATION_FAILURE"
+              errorProfileName: "ERR_1300"
+            - exceptionType: "XFCC_HEADER_NOT_PRESENT_OR_EMPTY"
+              errorProfileName: "ERR_1301"
+            - exceptionType: "XFCC_MATCHCERTCOUNT_GREATER_THAN_CERTS_IN_HEADER"
+              errorProfileName: "ERR_1302"
+    - id: ue_update_session_route
+      uri: http://{{ .Release.Name }}-occnp-pcf-ue:{{ .Values.global.servicePorts.pcfUeServiceHttp }}
+      path: /npcf-ue-policy-control/*/policies/{policy-id}/update
+      order: 20
+      method: POST
+      readBodyForLog: true
+      filters:
+        subLog: true,UPDATE,UE
+        customReqHeaderEntryFilter:
+          headers:
+            - methods:
+              - POST
+              headersList:
+                - headerName: 3gpp-Sbi-Message-Priority
+                  defaultVal: 18
+                  source: incomingReq
+                  sourceHeader: 3gpp-Sbi-Message-Priority
+                  override: false
+        controlledShutdownFilter:
+          applicableShutdownStates:
+            - COMPLETE_SHUTDOWN
+          unsupportedOperations:
+            - POST
+      metadata:
+        #Configuration done at route level will take precedence over same configuration done at global level
+        xfccHeaderValidation:
+          validationEnabled: false
+        configurableErrorCodes:
+          enabled: true
+          #errorProfileName are always defined at global level
+          errorScenarios:
+            - exceptionType: "XFCC_HEADER_INVALID"
+              errorProfileName: "ERR_1300"
+            - exceptionType: "XFCC_HEADER_VALIDATION_FAILURE"
+              errorProfileName: "ERR_1300"
+            - exceptionType: "XFCC_HEADER_NOT_PRESENT_OR_EMPTY"
+              errorProfileName: "ERR_1301"
+            - exceptionType: "XFCC_MATCHCERTCOUNT_GREATER_THAN_CERTS_IN_HEADER"
+              errorProfileName: "ERR_1302"
+    - id: binding_audit_notify_route
+      uri: http://{{ .Release.Name }}-occnp-binding:{{ .Values.global.servicePorts.bindingHttp }}
+      path: /npcf-custom-binding/**
+      order: 21
+      method: POST
+      filters:
+        customReqHeaderEntryFilter:
+          headers:
+            - methods:
+              - POST
+              headersList:
+                - headerName: 3gpp-Sbi-Message-Priority
+                  defaultVal: 27
+                  source: incomingReq
+                  sourceHeader: 3gpp-Sbi-Message-Priority
+                  override: false
+        controlledShutdownFilter:
+          applicableShutdownStates:
+            - COMPLETE_SHUTDOWN
+          unsupportedOperations:
+            - POST
+      metadata:
+        #Configuration done at route level will take precedence over same configuration done at global level
+        xfccHeaderValidation:
+          validationEnabled: false
+        configurableErrorCodes:
+          enabled: true
+          #errorProfileName are always defined at global level
+          errorScenarios:
+            - exceptionType: "XFCC_HEADER_INVALID"
+              errorProfileName: "ERR_1300"
+            - exceptionType: "XFCC_HEADER_VALIDATION_FAILURE"
+              errorProfileName: "ERR_1300"
+            - exceptionType: "XFCC_HEADER_NOT_PRESENT_OR_EMPTY"
+              errorProfileName: "ERR_1301"
+            - exceptionType: "XFCC_MATCHCERTCOUNT_GREATER_THAN_CERTS_IN_HEADER"
+              errorProfileName: "ERR_1302"
+    - id: udr_um_notify_route
+      uri: http://{{ .Release.Name }}-occnp-udr-connector:{{ .Values.global.servicePorts.udrConnectorHttp }}
+      path: /udrservice/notification/um/{ueid}
+      order: 22
+      method: POST
+      readBodyForLog: true
+      filters:
+        subLog: true,NOTIFY,UDR
+        customReqHeaderEntryFilter:
+          headers:
+            - methods:
+              - POST
+              headersList:
+                - headerName: 3gpp-Sbi-Message-Priority
+                  defaultVal: 18
+                  source: incomingReq
+                  sourceHeader: 3gpp-Sbi-Message-Priority
+                  override: false
+        controlledShutdownFilter:
+          applicableShutdownStates:
+            - COMPLETE_SHUTDOWN
+          unsupportedOperations:
+            - POST
+      metadata:
+        #Configuration done at route level will take precedence over same configuration done at global level
+        oauthValidator:
+          enabled: false
+        xfccHeaderValidation:
+          validationEnabled: false
+        configurableErrorCodes:
+          enabled: true
+          #errorProfileName are always defined at global level
+          errorScenarios:
+            - exceptionType: "XFCC_HEADER_INVALID"
+              errorProfileName: "ERR_1300"
+            - exceptionType: "XFCC_HEADER_VALIDATION_FAILURE"
+              errorProfileName: "ERR_1300"
+            - exceptionType: "XFCC_HEADER_NOT_PRESENT_OR_EMPTY"
+              errorProfileName: "ERR_1301"
+            - exceptionType: "XFCC_MATCHCERTCOUNT_GREATER_THAN_CERTS_IN_HEADER"
+              errorProfileName: "ERR_1302"
+            - exceptionType: "OAUTH_TOKEN_VALIDATION_FAILURE"
+              errorProfileName: "ERR_1400"
+            - exceptionType: "OAUTH_TOKEN_ABSENCE"
+              errorProfileName: "ERR_1401"
+    - id: nwdaf_agent_notify_route
+      uri: http://{{ .Release.Name }}-occnp-nwdaf-agent:{{ .Values.global.servicePorts.nwdafAgentServiceHttp }}
+      path: /nwdaf-notify/*/{subscriptionId}
+      order: 23
+      method: POST
+      readBodyForLog: true
+      filters:
+        customReqHeaderEntryFilter:
+          headers:
+            - methods:
+                - POST
+              headersList:
+                - headerName: 3gpp-Sbi-Message-Priority
+                  defaultVal: 18
+                  source: incomingReq
+                  sourceHeader: 3gpp-Sbi-Message-Priority
+                  override: false
+        controlledShutdownFilter:
+          applicableShutdownStates:
+            - COMPLETE_SHUTDOWN
+          unsupportedOperations:
+            - POST
+      metadata:
+        #Configuration done at route level will take precedence over same configuration done at global level
+        oauthValidator:
+          enabled: false
+        xfccHeaderValidation:
+          validationEnabled: false
+        configurableErrorCodes:
+          enabled: true
+          #errorProfileName are always defined at global level
+          errorScenarios:
+            - exceptionType: "XFCC_HEADER_INVALID"
+              errorProfileName: "ERR_1300"
+            - exceptionType: "XFCC_HEADER_VALIDATION_FAILURE"
+              errorProfileName: "ERR_1300"
+            - exceptionType: "XFCC_HEADER_NOT_PRESENT_OR_EMPTY"
+              errorProfileName: "ERR_1301"
+            - exceptionType: "XFCC_MATCHCERTCOUNT_GREATER_THAN_CERTS_IN_HEADER"
+              errorProfileName: "ERR_1302"
+            - exceptionType: "OAUTH_TOKEN_VALIDATION_FAILURE"
+              errorProfileName: "ERR_1400"
+            - exceptionType: "OAUTH_TOKEN_ABSENCE"
+              errorProfileName: "ERR_1401"
+    - id: n1_message_txfailure_notify
+      uri: http://{{ .Release.Name }}-occnp-pcf-ue:{{ .Values.global.servicePorts.pcfUeServiceHttp }}
+      path: /namf-comm/*/ue-contexts/{ueid}/n1-n2-messages/txfailure-notify
+      order: 24
+      method: POST
+      readBodyForLog: true
+      filters:
+        subLog: true,NOTIFY,UE
+        customReqHeaderEntryFilter:
+          headers:
+            - methods:
+              - POST
+              headersList:
+                - headerName: 3gpp-Sbi-Message-Priority
+                  defaultVal: 18
+                  source: incomingReq
+                  sourceHeader: 3gpp-Sbi-Message-Priority
+                  override: false
+        controlledShutdownFilter:
+          applicableShutdownStates:
+            - COMPLETE_SHUTDOWN
+          unsupportedOperations:
+            - POST
+      metadata:
+        #Configuration done at route level will take precedence over same configuration done at global level
+        xfccHeaderValidation:
+          validationEnabled: false
+        configurableErrorCodes:
+          enabled: true
+          #errorProfileName are always defined at global level
+          errorScenarios:
+            - exceptionType: "XFCC_HEADER_INVALID"
+              errorProfileName: "ERR_1300"
+            - exceptionType: "XFCC_HEADER_VALIDATION_FAILURE"
+              errorProfileName: "ERR_1300"
+            - exceptionType: "XFCC_HEADER_NOT_PRESENT_OR_EMPTY"
+              errorProfileName: "ERR_1301"
+            - exceptionType: "XFCC_MATCHCERTCOUNT_GREATER_THAN_CERTS_IN_HEADER"
+              errorProfileName: "ERR_1302"
+
+  # Enable it to accept incoming http requests
+  enableIncomingHttp: true
+
+  # ---- HTTPS Configuration - BEGIN ----
+  enableIncomingHttps: false
+
+  service:
+    ssl:
+      tlsVersion: *tlsVersion
+      privateKey:
+        k8SecretName: occnp-gateway-secret
+        k8NameSpace: occnp
+        rsa:
+          fileName: rsa_private_key_pkcs1.pem
+      certificate:
+        k8SecretName: occnp-gateway-secret
+        k8NameSpace: occnp
+        rsa:
+          fileName: ocegress.cer
+      caBundle:
+        k8SecretName: occnp-gateway-secret
+        k8NameSpace: occnp
+        fileName: caroot.cer
+      keyStorePassword:
+        k8SecretName: occnp-gateway-secret
+        k8NameSpace: occnp
+        fileName: key.txt
+      trustStorePassword:
+        k8SecretName: occnp-gateway-secret
+        k8NameSpace: occnp
+        fileName: trust.txt
+
+  #Message Copy Feature
+  messageCopy:
+    #parameter to enable or disable message copy at the IGW
+    enabled: false
+    #Flag enabling/disabling message payload(HTTP message body) in the feed towards DD
+    copyPayload: true
+    #List of comma-separated Kafka topic names on which message will be published
+    topicName: PCF
+    #@Engineering-start
+    retryBackoffTime: 100
+    requestTimeout: 100
+    #@Engineering-end
+    #whether to wait for acknowledgement from kafka or not.
+    #if set to false it will Fire & Forget
+    ackRequired: false
+    #No of retries if message wasn’t sent to kafka
+    retryOnFailure: 0
+    security:
+      #to enable the SSL/SASL_SSL based communication between PCF and DD
+      enabled: false
+      #security mechanism using which PCF and DD will communicate
+      protocol: SASL_SSL
+      #defines the supported TLS version by PCF
+      tlsVersion: TLSv1.2
+      saslConfiguration:
+        #username to authenticate PCF with Data Director
+        userName: ocnadd
+        password:
+          #authentication password will store in a secret and secret name should be mentioned here
+          k8SecretName: ocingress-secret-sasl
+          #deployment namespace in which secret is created
+          k8NameSpace: ingress-ns
+          #password filename which is being used to create a secret
+          fileName: password.txt
+    #@Engineering-start
+    # Engineering Configuration: Thread configuration for performance
+    threadPoolConfigurations:
+      #always configure coreSize & maxSize with same value
+      #this will ensure that we have fixed size thread pool, which eliminates the performance overhead of thread creation at runtime
+      coreSize: 20
+      maxSize: 20
+      #the maximum number of message copy events that may remain on a queue once published
+      queueCapacity: 7000
+    faultTolerance:
+      base: 120000 #in milliseconds(It is advised to always keep a value greater or equal to 120000)
+      limit: 960000 #upper limit in milliseconds
+      resetAfter: 1500000 #reset to base if kafka goes down after .This value should be always greater than limit(in milliseconds)
+    #@Engineering-end
+
+  #kafka-details
+  kafka:
+    #DD kafka server address
+    bootstrapAddress:
+
+  # routeConfigMode must be REST to support podProtectionByRLConfigMode to be REST
+  routeConfigMode: HELM
+  # If set to true then existing routes configured in helm will be converted to json and inserted in database. Default value is false.
+  # Set to true to support REST config podProtectionByRateLimiting to access routesConfig.id
+  convertHelmRoutesToREST: false
+
+  #ingress-gateway pod protection by rate limiting
+  podProtectionByRLConfigMode: HELM
+  podProtectionByRateLimiting:
+    enabled: false
+    fillRate: 3000  # indicates tokens to be added in 1000 ms
+    bucketAllocation: 150 # defines the bucket size as percentage of fillRate
+    #   route level configuration is for future use. Commented them out for now
+    routes: []
+#      - id: 1
+#        routeId: "sm_create_session_route"  # Reference to routesConfig.id
+#        percentage: 15                      # fillRate for this route in % of the aggregateFillRate
+#      - id: 2
+#        routeId: "sm_delete_session_route"
+#        percentage: 15
+    errorCodeProfile: ERR_429 # Reference to errorCodeProfiles[].name
+    priorityHeaderName: 3gpp-Sbi-Message-Priority # name of the header to use for priority.
+    defaultPriority: 24 # Default message priority to be used in absence of priority header.
+
+    # Actions to be performed for denied requests based on SBI Message Priority and Pod Local Congestion Level
+    deniedRequestActions:
+      - id: 1
+        congestionLevel: 0
+        action: CONTINUE
+      - id: 2
+        congestionLevel: 1
+        action: CONTINUE
+      - id: 3
+        congestionLevel: 2
+        priority: 0-18
+        action: CONTINUE
+      - id: 4
+        congestionLevel: 3
+        priority: 0-16
+        action: CONTINUE
+      - id: 5
+        congestionLevel: 4
+        priority: 0-10
+        action: CONTINUE
+      - id: 6
+        congestionLevel: 4
+        priority: 11-31
+        action: REJECT
+        errorCodeProfile: ERR_503_CONGESTION
+
+  congestionConfigMode: HELM
+  congestionConfig:
+    refreshInterval: 500
+    levels:
+      - value: 1                   # default is 0 that is not configurable, 1 -10 allowed
+        name: DANGER_OF_CONGESTION
+        resources:
+          - name: CPU             # only CPU supported by apigw for the release
+            onset: 60
+            abatement: 55
+      - value: 2
+        name: CONGESTION_L1
+        resources:
+          - name: CPU
+            onset: 70
+            abatement: 65
+      - value: 3
+        name: CONGESTION_L2
+        resources:
+          - name: CPU
+            onset: 80
+            abatement: 75
+      - value: 4
+        name: CONGESTED
+        resources:
+          - name: CPU
+            onset: 90
+            abatement: 85
+  resources:
+    limits:
+      cpu: 6
+      initServiceCpu: 2
+      commonHooksCpu: 2
+      memory: 6Gi
+      initServiceMemory: 1Gi
+      commonHooksMemory: 1Gi
+    requests:
+      cpu: 6
+      initServiceCpu: 2
+      commonHooksCpu: 2
+      memory: 6Gi
+      initServiceMemory: 1Gi
+      commonHooksMemory: 1Gi
+    target:
+      averageCpuUtil: 80
+
+egress-gateway:
+  #flag to enable SNI in TLS handshake
+  sniHeader:
+    enabled: false
+
+  # mapping for Nf and NfType & NfServiceType. Nf name is sent in 3gpp-Sbi-Callback header and this mapping is used to resolve NfType and NfServiceType from the header
+  # NfType and NfServiceType will be extratced from header will be pegged as tag for oc_egressgateway_http_requests_total metric
+  sbiCallbackHeaderForMetricDimension:
+    name: 3gpp-Sbi-Callback
+    dimensions:
+      - sbiCallback: Npcf_SMPolicyControl_UpdateNotify
+        nfType: PCF
+        nfServiceType: SMPolicyControl
+      - sbiCallback: Npcf_SMPolicyControl_TerminateNotify
+        nfType: PCF
+        nfServiceType: SMPolicyControl
+      - sbiCallback: Npcf_AMPolicyControl_UpdateNotify
+        nfType: PCF
+        nfServiceType: AMPolicyControl
+      - sbiCallback: Npcf_AMPolicyControl_TerminateNotify
+        nfType: PCF
+        nfServiceType: AMPolicyControl
+      - sbiCallback: Npcf_UEPolicyControl_UpdateNotify
+        nfType: PCF
+        nfServiceType: UEPolicyControl
+      - sbiCallback: Npcf_UEPolicyControl_TerminateNotify
+        nfType: PCF
+        nfServiceType: UEPolicyControl
+
+  #CONFIGURABLE ERROR CODES
+  #Inorder to Enable this feature the "enabled" flag must be set to true
+  #The "errorScenarios" section consists of a list of exceptions.
+  #For each exception the field "exceptionType" is not configurable
+  #The field "errorProfileName" can be changed but the corresponding errorProfile must be added in "errorCodeProfiles" section below or an existing profile must be used
+  #The "errorScenarios" here are currently commented. While uncommenting a scenario the errorProfile belonging to the scenario must be added if not present
+  defaultConfig:
+    controlledShutdown:
+      operationalState: *systemOperationalState
+  configurableErrorCodes:
+    enabled: false
+    errorScenarios:
+#      - exceptionType: "CONNECTION_TIMEOUT"
+#        errorProfileName: "ERR_100"
+#      - exceptionType: "REQUEST_TIMEOUT"
+#        errorProfileName: "ERR_200"
+#      - exceptionType: "UNKNOWN_HOST_EXCEPTION"
+#        errorProfileName: "ERR_300"
+#      - exceptionType: "CONNECT_EXCEPTION"
+#        errorProfileName: "ERR_400"
+#      - exceptionType: "REJECTED_EXECUTION_EXCEPTION"
+#        errorProfileName: "ERR_500"
+#      - exceptionType: "CLOSED_CHANNEL_EXCEPTION"
+#        errorProfileName: "ERR_600"
+#      - exceptionType: "SSL_HANDSHAKE_EXCEPTION"
+#        errorProfileName: "ERR_700"
+#      - exceptionType: "INTERNAL_ERROR"
+#        errorProfileName: "ERR_800"
+#      - exceptionType: "NOT_FOUND_EXCEPTION"
+#        errorProfileName: "ERR_900"
+#      - exceptionType: "LATE_ARRIVAL_EXCEPTION"
+#        errorProfileName: "ERR_1000"
+#      - exceptionType: "INVALID_HTTP_REQUEST_EXCEPTION"
+#        errorProfileName: "ERR_1100"
+#      - exceptionType: "NOTIFICATION_RATE_LIMIT"
+#        errorProfileName: "ERR_1100"
+#      - exceptionType: "RETRY_AFTER_ERROR"
+#        errorProfileName: "ERR_1100"
+#      - exceptionType: "GRACEFUL_SHUTDOWN"
+#        errorProfileName: "ERR_1100"
+      - exceptionType: "VIRTUAL_HOST_RESOLUTION_ERROR"
+        errorProfileName: "ERR_114"
+      - exceptionType: "INVALID_OAUTH_TOKEN_REQUEST"
+        errorProfileName: "ERR_115"
+      - exceptionType: "OAUTH_INTERNAL_ERROR"
+        errorProfileName: "ERR_115"
+      - exceptionType: "OAUTH_TOKEN_RETRIEVAL_FAILURE"
+        errorProfileName: "ERR_115"
+      - exceptionType: "OAUTH_NRF_RESPONSE_FAILURE"
+        errorProfileName: "ERR_115"
+
+  #The "errorCodeProfiles" Section below is a list of error profile, each profile will be having the following configurable
+  #name  ,errorCode, errorCause, errorTitle, errorDescription
+  #name and errorCode are mandatory fields inorder to add new error profiles
+  errorCodeProfiles:
+    - name: ERR_800
+      errorCode: 500
+      errorCause: "Internal Error, check if the request is a valid request"
+      errorTitle: "Internal Server Error"
+      errorDescription: "An Internal error occurred while processing the request"
+    - name: ERR_100
+      errorCode: 300
+      errorCause: ""
+      errorTitle: ""
+      errorDescription: ""
+    - name: ERR_200
+      errorCode: 400
+      errorCause: ""
+      errorTitle: ""
+      errorDescription: ""
+    - name: ERR_114
+      errorCode: 500
+      errorCause: ""
+      errorTitle: ""
+      errorDescription: ""
+    - name: ERR_115
+      errorCode: 503
+      errorCause: ""
+      errorTitle: ""
+      errorDescription: ""
+    - name: ERR_429
+      errorCode: 429
+      errorCause: "Too Many Requests"
+      errorTitle: ""
+      errorDescription: ""
+
+  # enabling this egress-gateway will add Forwarded and x-Forwaredheaders
+  enableForwardedHeader: false
+  # Enabled when deployed in serviceMesh
+  serviceMeshCheck: *serviceMeshEnabled
+
+  #Enabled when deployed in Ipv6 cluster
+  isIpv6Enabled: false
+
+  # Late arrival handling
+  isSbiTimerEnabled: false
+  sbiTimerTimezone: GMT
+
+  applicationThreadPoolConfig:
+    corePoolSize: 16
+    maxPoolSize: 16
+    queueCapacity: 3300
+
+  deployment:
+    customExtension:
+      annotations: {
+        sidecar.istio.io/proxyCPU: '4',
+        sidecar.istio.io/proxyMemory: '1Gi',
+        sidecar.istio.io/proxyCPULimit: '4',
+        sidecar.istio.io/proxyMemoryLimit: '128Mi',
+  # Enable this section for CNLB support (Below values are for example purpose, please update values according to CNLB deployment in setup)
+  #         k8s.v1.cni.cncf.io/networks: default/nf-sig3-egr1@nf-sig3-egr1
+
+  # Enable this section for service-mesh based installation:
+  #         traffic.sidecar.istio.io/excludeOutboundPorts: "9000,8095,8096,7,53",
+  #         traffic.sidecar.istio.io/excludeInboundPorts: "9000,8095,8096,7,53"
+      }
+
+  globalRemoveRequestHeader:
+    - name: ocLogId #DO NOT REMOVE OR EDIT THIS. This header holds the value of TraceId and need to be removed from outgoing traffic.
+    - name: oc-message-priority # Do not remove this. This is an internal header that holds the message priority value.
+  #  - name: 3gpp-Sbi-Origination-Timestamp
+  #  - name: 3gpp-Sbi-Max-Rsp-Time
+  #  - name: 3gpp-Sbi-Sender-Timestamp
+
+  # The sidecar (istio url) when deployed in serviceMesh
+  # Default value: http://127.0.0.1:15020/quitquitquit
+  istioSidecarQuitUrl: *istioSidecarQuitUrl
+  # Default value: http://127.0.0.1:15020/ready
+  istioSidecarReadyUrl: *istioSidecarReadyUrl
+
+  serviceEgressGateway:
+    actuatorPort: *containerMonitoringHttp
+    port: *svcEgressGatewayHttp
+  retryAfter:
+    enabled: true
+
+  # To maintain exact replicas during upgrade and rollback
+  rollingUpdate:
+    maxUnavailable: 25%
+    maxSurge: 25%
+  # Number of Pods that will be unavailable during a disruption.
+  maxUnavailable: 1
+
+  # enable jaeger telemetry tracing
+  jaegerTelemetryTracingEnabled: *tracingEnabled
+
+  openTelemetry:
+    jaeger:
+      httpExporter:
+        host: *envJaegerCollectorHost
+        port: *envJaegerCollectorPort
+      probabilisticSampler: *tracingSamplerRatio
+
+  # configuration to enable DNS resolution with TTL
+  honorDnsRecordttl: false
+  # configuration to enable scheduler which removes unused FQDN
+  unusedDestinationCleanup: false
+  # unused FQDN timeframe
+  unusedDestinationCleanupAfter: 1800000 #(ms)
+  # FQDN clean up timer trigger interval
+  unusedDestinationCleanupScheduler: 300000 #(ms)
+
+  # Common configuration service
+  <<: *commonCfgSvc
+ # commonCfgClient:
+ #   enabled: false
+ # commonCfgServer:
+ #   port:
+ # For changing commonCfgClient.enabled or commonCfgServer.port value, remove comment from the above respective lines.
+  dbConfig:
+    <<: *dbCommonConfig
+    secretName: *dbCredSecretNameRef
+   # dbName: occnp_commonconfig
+   # dbHost: mysql-connectivity-service.ns-db
+   # dbPort: 3306
+   # dbUNameLiteral: mysql-username
+   # dbPwdLiteral: mysql-password
+   # For changing dbName, dbHost, dbPort, dbUNameLiteral or dbPwdLiteral value, remove comment from the above respective lines.
+
+  log:
+    level:
+      root: WARN
+      egress: WARN
+      oauth: WARN
+
+  #---- User-Agent header generation configuration - BEGIN ----
+  userAgentHeaderConfigMode: HELM
+  userAgentHeader:
+    enabled: false # flag to enable or disable the feature
+    nfType: "PCF" # NF type of consumer NF
+    nfInstanceId: "" # NF type of consumer NF
+    addFqdnToHeader: false # Flag to add fqdn. If enabled then user-agent header will be generated along with the fqdn configured otherwise fqdn will not be added
+    nfFqdn: "" #fqdn of NF. This is not the fqdn of gateway
+    overwriteHeader: true
+  #---- User-Agent header generation configuration - END ----
+
+  #Cipher Suites to be enabled on client side
+  cipherSuites: *cipherSuites
+  allowedCipherSuites: *allowedCipherSuites
+  clientDisabledExtension: null
+  serverDisabledExtension: null
+  tlsNamedGroups: null
+  clientSignatureSchemes: null
+
+  # ---- Oauth Configuration - BEGIN ----
+  oauthClient:
+    enabled: false
+    dnsSrvEnabled: false
+    nrfClientQueryEnabled: false
+    httpsEnabled: false
+    virtualFqdn: nrf.oracle.com:80
+    staticNrfList:
+      - nrf1.oracle.com:80
+    nfInstanceId: fe7d992b-0541-4c7d-ab84-c6d70b1b01b1
+    consumerPlmnMNC: 345
+    consumerPlmnMCC: 567
+    maxRetry: 2
+    apiPrefix: ""
+    errorCodeSeries: 4XX
+    retryAfter: 5000
+    nrfClientConfig:
+      serviceName: "occnp-nrf-client-nfmanagement"
+      host: 10.233.49.44
+      port: 8000
+      nrfClientRequestMap: "/v1/nrf-client/subscriptions/nrfRouteList"
+  # ---- Oauth Configuration - END ----
+
+  # ----tlsVersionSupportForKubeApiServer CONFIGURATION - BEGIN ----
+  tlsVersionSupportForKubeApiServer:
+    enabled: false
+    kubeApiServerTlsVersion: *kubeApiServerTlsVersion # Should be either TLSv1.3 or TLSv1.2, comma separated values is not supported
+    cipherSuites: # if TLSv1.2 is configured, comment out the first 3 TLSv1.3 ciphers and uncomment the other TLSv1.2 ciphers
+      - TLS_AES_256_GCM_SHA384
+      - TLS_AES_128_GCM_SHA256
+      - TLS_CHACHA20_POLY1305_SHA256
+      # - TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384
+      # - TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384
+      # - TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256
+      # - TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256
+      # - TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256
+    # List of all the secrets to be volume mounted
+    featureSecrets: # When the above feature flag is enabled, configured secrets in all the features shall be configured below, otherwise helm upgrade/install will fail.
+      - ocpcf-gateway-secret
+      - ocegress-secret-sasl
+  # ----tlsVersionSupportForKubeApiServer CONFIGURATION - END ----
+
+  # ---- HTTPS Configuration - BEGIN ----
+
+  #Enabling it for egress https requests
+  enableOutgoingHttps: false
+
+  #Enabling it for egress http1.1 requests
+  http1:
+    enableOutgoingHTTP1: false # Flag to enable or disable the feature
+
+  egressGwCertReloadEnabled: false
+  egressGwCertReloadPath: /egress-gw/store/reload
+
+  service:
+    ssl:
+      tlsVersion: *tlsVersion
+      privateKey:
+        k8SecretName: ocpcf-gateway-secret
+        k8NameSpace: ocpcf
+        rsa:
+          fileName: rsa_private_key_pkcs1.pem
+        ecdsa:
+          fileName: ssl_ecdsa_private_key.pem
+      certificate:
+        k8SecretName: ocpcf-gateway-secret
+        k8NameSpace: ocpcf
+        rsa:
+          fileName: ocegress.cer
+        ecdsa:
+          fileName: ssl_ecdsa_certificate.crt
+      caBundle:
+        k8SecretName: ocpcf-gateway-secret
+        k8NameSpace: ocpcf
+        fileName: caroot.cer
+      keyStorePassword:
+        k8SecretName: ocpcf-gateway-secret
+        k8NameSpace: ocpcf
+        fileName: key.txt
+      trustStorePassword:
+        k8SecretName: ocpcf-gateway-secret
+        k8NameSpace: ocpcf
+        fileName: trust.txt
+  # ---- HTTPS Configuration - END ----
+
+  # ---- SCP Configuration - BEGIN ----
+  # globalretry can be enabled only when sbiRoutingEnabled flag is set to true. This is an OPTIONAL configuration. And
+  # it is applied only when no "retries" specified under routesConfig
+  globalretry:
+    enabled: false
+    retries: 2
+
+  # This is global parameter which will be taken into consideration if route (under
+  # routeConfig section) based httpsTargetOnly parameter is not available.
+  # true: Select SbiRouting instances for https list only
+  # false: Run existing logic as per provided scheme.
+  httpsTargetOnly: "true"
+
+  #true: Means change Scheme of RURI to http
+  #false: Keep scheme as is.
+  httpRuriOnly: "true"
+
+  # Mode of operation for routeConfigMode. Possible values are HELM, REST
+  routeConfigMode: HELM
+
+  # If set to true then existing routes configured in helm will be converted to json and inserted in database. Default value is false.
+  convertHelmRoutesToREST: false
+
+  configureDefaultRoute: false
+
+  # Enable this flag so egw readiness is dependent on alt route svc
+  # default value false, if enabled alt route svc should be configured and deployed
+  checkAltRouteSvcReady: false
+
+  #SBIRouting Configuration
+  sbiRouting:
+    # Default scheme applicable when 3gpp-sbi-target-apiroot header is missing
+    sbiRoutingDefaultScheme: https
+    # honorPrioritizedDiversePath variable is used to control the Sbi Alternate Routing feature
+    honorPrioritizedDiversePath: false
+    peerConfiguration:
+      - id: peer1
+        host: scp1.test.com
+        port: 80
+        apiPrefix: "/"
+      - id: peer2
+        host: scp2.test.com
+        port: 80
+        apiPrefix: "/"
+    peerSetConfiguration:
+      - id: set0
+        httpConfiguration:
+          - priority: 1
+            peerIdentifier: peer1
+          - priority: 2
+            peerIdentifier: peer2
+        httpsConfiguration:
+          - priority: 1
+            peerIdentifier: peer1
+          - priority: 2
+            peerIdentifier: peer2
+
+# # While uncommenting make sure that routeConfigMode , routesConfig and sbiRouting are in the same level of indentation
+#  routesConfig:
+#    - id: scp_route
+#      uri: https://dummy.dontchange
+#      path: /**
+#      order: 4
+#      metadata:
+#        #Configuration done at route level will take precedence over same configuration done at global level
+#        httpsTargetOnly: false
+#        httpRuriOnly: false
+#        sbiRoutingEnabled: false
+#        sbiRoutingWeightBasedEnabled: false
+#        configurableErrorCodes:
+#          enabled: false
+#          #errorProfileName are always defined at global level
+#          errorScenarios:
+#            - exceptionType: "VIRTUAL_HOST_RESOLUTION_ERROR"
+#              errorProfileName: "ERR_114"
+#            - exceptionType: "INVALID_OAUTH_TOKEN_REQUEST"
+#              errorProfileName: "ERR_115"
+#            - exceptionType: "OAUTH_INTERNAL_ERROR"
+#              errorProfileName: "ERR_115"
+#           - exceptionType: "OAUTH_TOKEN_RETRIEVAL_FAILURE"
+#              errorProfileName: "ERR_115"
+#            - exceptionType: "OAUTH_NRF_RESPONSE_FAILURE"
+#              errorProfileName: "ERR_115"
+#            - exceptionType: "CONNECTION_TIMEOUT"
+#              errorProfileName: "ERR_100"
+#            - exceptionType: "REQUEST_TIMEOUT"
+#              errorProfileName: "ERR_200"
+#      filterName1:
+#        name: SbiRouting
+#        args:
+#          peerSetIdentifier: set0
+#          customPeerSelectorEnabled: false
+#          errorHandling:
+#            - errorCriteriaSet: scp_direct2_criteria_1
+#              actionSet: scp_direct2_action_1
+#              priority: 1
+#            - errorCriteriaSet: scp_direct2_criteria_0
+#              actionSet: scp_direct2_action_0
+#              priority: 2
+#    - id: chf_route
+#      uri: http://dummy.dontchange2
+#      path: /nchf-spendinglimitcontrol/**
+#      order: 3
+#      metadata:
+#        # Configuration done at route level will take precedence over same configuration done at global level
+#        httpsTargetOnly: false
+#        httpRuriOnly: false
+#        sbiRoutingEnabled: false
+#        sbiRoutingWeightBasedEnabled: false
+#        configurableErrorCodes:
+#          enabled: false
+#          #errorProfileName are always defined at global level
+#          errorScenarios:
+#            - exceptionType: "VIRTUAL_HOST_RESOLUTION_ERROR"
+#              errorProfileName: "ERR_114"
+#            - exceptionType: "INVALID_OAUTH_TOKEN_REQUEST"
+#              errorProfileName: "ERR_115"
+#            - exceptionType: "OAUTH_INTERNAL_ERROR"
+#              errorProfileName: "ERR_115"
+#            - exceptionType: "OAUTH_TOKEN_RETRIEVAL_FAILURE"
+#              errorProfileName: "ERR_115"
+#            - exceptionType: "OAUTH_NRF_RESPONSE_FAILURE"
+#              errorProfileName: "ERR_115"
+#            - exceptionType: "CONNECTION_TIMEOUT"
+#              errorProfileName: "ERR_100"
+#            - exceptionType: "REQUEST_TIMEOUT"
+#              errorProfileName: "ERR_200"
+#      filterName1:
+#        name: SbiRouting
+#        args:
+#          peerSetIdentifier: set0
+#          customPeerSelectorEnabled: false
+#          errorHandling:
+#            - errorCriteriaSet: scp_direct2_criteria_1
+#              actionSet: scp_direct2_action_1
+#              priority: 1
+#            - errorCriteriaSet: scp_direct2_criteria_0
+#              actionSet: scp_direct2_action_0
+#              priority: 2
+
+# nfSpecificConfig relates tightly to routeConfigMode and SBIRoutingConfigMode, if those features are set to REST, then the part for "enabled" should be set to true
+# nfSpecificConfig:
+#   enabled: false
+#   featureList:
+#     - logging
+#     - forwardheaderdetails
+#     - peerconfiguration
+#     - peersetconfiguration
+#     - routesconfiguration
+#     - messagelogging
+#     - sbiroutingerrorcriteriasets
+#     - sbiroutingerroractionsets
+
+#  sbiRoutingErrorCriteriaSets:
+#    - id: scp_direct2_criteria_0
+#      method:
+#        - GET
+#        - POST
+#        - PUT
+#        - DELETE
+#        - PATCH
+#      exceptions:
+#        - java.util.concurrent.TimeoutException
+#        - java.net.UnknownHostException
+#    - id: scp_direct2_criteria_1
+#      method:
+#        - GET
+#        - POST
+#        - PUT
+#        - DELETE
+#        - PATCH
+#      response:
+#        statuses:
+#          - statusSeries: 4xx
+#            status:
+#              - 400
+#              - 404
+#          - statusSeries: 5xx
+#            status:
+#              - 500
+#              - 503
+#        headersMatchingScript: "headerCheck,server,via,.*(SEPP|UDR).*"
+#
+#  sbiRoutingErrorActionSets:
+#    - id: scp_direct2_action_0
+#      action: reroute
+#      attempts: 2
+#      blackList:
+#        enabled: false
+#        duration: 60000
+#    - id: scp_direct2_action_1
+#      action: reroute
+#      attemps: 3
+#      blackList:
+#        enabled: false
+#        duration: 60000
+
+  dnsSrv:
+    port: *svcAlternateRouteServiceHttp
+
+  # ---- SCP Configuration - END ----
+
+  #Enable this if loadbalancing is to be done by egress instead of K8s
+  K8ServiceCheck: false
+
+  #Message Copy Feature
+  messageCopy:
+    #parameter to enable or disable message copy at the EGW
+    enabled: false
+    #Flag enabling/disabling message payload(HTTP message body) in the feed towards DD
+    copyPayload: true
+    #List of comma-separated Kafka topic names on which message will be published
+    topicName: PCF
+    #whether to wait for acknowledgement from kafka or not.
+    #if set to false it will Fire & Forget
+    ackRequired: false
+    #No of retries if message wasn’t sent to kafka
+    retryOnFailure: 0
+    #@Engineering-start
+    retryBackoffTime: 100 #in milliseconds
+    #@Engineering-end
+    security:
+      #to enable the SSL/SASL_SSL based communication between PCF and DD
+      enabled: false
+      #security mechanism using which PCF and DD will communicate
+      protocol: SASL_SSL
+      #defines the supported TLS version by PCF
+      tlsVersion: TLSv1.2
+      saslConfiguration:
+        #username to authenticate PCF with Data Director
+        userName: ocnadd
+        password:
+          #authentication password will store in a secret and secret name should be mentioned here
+          k8SecretName: ocegress-secret-sasl
+          #deployment namespace in which secret is created
+          k8NameSpace: egress-ns
+          #password filename which is being used to create a secret
+          fileName: password.txt
+    #@Engineering-start
+    faultTolerance:
+      base: 120000
+      limit: 960000
+      resetAfter: 1500000
+    # Engineering Configuration: Thread configuration for performance
+    threadPoolConfigurations:
+      #always configure coreSize & maxSize with same value
+      #this will ensure that we have fixed size thread pool, which eliminates the performance overhead of thread creation at runtime
+      coreSize: 16
+      maxSize: 16
+      #the maximum number of message copy events that may remain on a queue once published
+      queueCapacity: 4200
+    #@Engineering-end
+
+  #kafka-details
+  kafka:
+    #DD kafka server address
+    bootstrapAddress:
+
+  # egress-gateway pod protection by rate limiting
+  podProtectionByRLConfigMode: HELM
+  podProtectionByRateLimiting:
+    enabled: false # if you want to enable this, it is necessary to first uncomment the routesConfig section above
+    fillRate: 2500  # indicates tokens to be added in 1000 ms
+    bucketAllocation: 150 # defines the bucket size as percentage of fillRate
+    routes: []
+    errorCodeProfile: ERR_429 # Reference to errorCodeProfiles[].name
+    # Actions to be performed for denied requests based on SBI Message Priority and Pod Local Congestion Level
+    deniedRequestActions:
+      - id: 1
+        congestionLevel: 1
+        priority: 0-2
+        action: CONTINUE
+    priorityHeaderName: 3gpp-Sbi-Message-Priority # name of the header to use for priority.
+    defaultPriority: 24 # Default message priority to be used in absence of priority header.
+
+  congestionConfigMode: HELM
+  congestionConfig:
+    refreshInterval: 500
+    levels:
+      - value: 1
+        name: Normal
+        resources:
+          - name: CPU
+            onset: 0
+  resources:
+    limits:
+      cpu: 8
+      initServiceCpu: 2
+      commonHooksCpu: 2
+      memory: 6Gi
+      initServiceMemory: 1Gi
+      commonHooksMemory: 1Gi
+    requests:
+      cpu: 8
+      initServiceCpu: 2
+      commonHooksCpu: 2
+      memory: 6Gi
+      initServiceMemory: 1Gi
+      commonHooksMemory: 1Gi
+    target:
+      averageCpuUtil: 80
+
+alternate-route:
+  ports:
+    servicePort: *svcAlternateRouteServiceHttp
+    containerPort: *containerAlternateRouteServiceHttp
+    actuatorPort: *containerMonitoringHttp
+  # Enabled when deployed in serviceMesh
+  serviceMeshCheck: *serviceMeshEnabled
+
+  #Enabled when deployed in Ipv6 cluster
+  isIpv6Enabled: false
+
+  deployment:
+    customExtension:
+      annotations: {
+        sidecar.istio.io/proxyCPU: '2',
+        sidecar.istio.io/proxyMemory: '1Gi',
+        sidecar.istio.io/proxyCPULimit: '2',
+        sidecar.istio.io/proxyMemoryLimit: '128Mi',
+        # Enable this section for service-mesh based installation
+#           traffic.sidecar.istio.io/excludeOutboundPorts: "9000,8095,8096,7,53",
+#           traffic.sidecar.istio.io/excludeInboundPorts: "9000,8095,8096,7,53"
+      }
+
+  # The sidecar (istio url) when deployed in serviceMesh
+  # Default value: http://127.0.0.1:15020/quitquitquit
+  istioSidecarQuitUrl: *istioSidecarQuitUrl
+  # Default value: http://127.0.0.1:15020/ready
+  istioSidecarReadyUrl: *istioSidecarReadyUrl
+  hazelcast:
+    port: *svcAlternateRouteServiceHazelcast
+  log:
+    level:
+      root: WARN
+      altroute: WARN
+  # To maintain exact replicas during upgrade and rollback
+  rollingUpdate:
+    maxUnavailable: 25%
+    maxSurge: 25%
+  # Number of Pods that will be unavailable during a disruption.
+  maxUnavailable: 1
+
+  # Common configuration service
+  <<: *commonCfgSvc
+ # commonCfgClient:
+ #   enabled: false
+ # commonCfgServer:
+ #   port:
+ # For changing commonCfgClient.enabled or commonCfgServer.port value, remove comment from the above respective lines.
+  dbConfig:
+    <<: *dbCommonConfig
+    secretName: *dbCredSecretNameRef
+   # dbName: occnp_commonconfig
+   # dbHost: mysql-connectivity-service.ns-db
+   # dbPort: 3306
+   # dbUNameLiteral: mysql-username
+   # dbPwdLiteral: mysql-password
+   # For changing dbName, dbHost, dbPort, dbUNameLiteral or dbPwdLiteral value, remove comment from the above respective lines.
+
+  #Static virtual FQDN Config
+  staticVirtualFqdns:
+    - name: https://abc.test.com
+      alternateFqdns:
+        - target: abc.test.com
+          port: 5060
+          priority: 10
+          weight: 60
+        - target: xyz.test.com
+          port: 5060
+          priority: 20
+          weight: 40
+    - name: http://xyz.test.com
+      alternateFqdns:
+        - target: xyz.test.com
+          port: 5060
+          priority: 10
+          weight: 30
+        - target: abc.test.com
+          port: 5060
+          priority: 20
+          weight: 70
+
+  #Flag to control if DNS-SRV queries are sent to coreDNS or not
+  dnsSrvEnabled: true
+  #Below configuration is for customizing the format of FQDN which will used while querying coreDNS for SRV Records
+  dnsSrvFqdnSetting:
+    enabled: true  #If this flag is disabled, then default value of "_{scheme}._tcp.{fqdn}." will be used for Pattern
+    pattern: "_{scheme}._tcp.{fqdn}."   #Ex: _http._tcp.service.example.org.
+  resources:
+    limits:
+      cpu: 2
+      commonHooksCpu: 2
+      memory: 4Gi
+      commonHooksMemory: 1Gi
+    requests:
+      cpu: 2
+      commonHooksCpu: 2
+      memory: 4Gi
+      commonHooksMemory: 1Gi
+    target:
+      averageCpuUtil: 80
+
+
+notifier:
+  envMysqlDatabaseConfigServer: *configServerDB
+  deployment:
+    customExtension:
+      annotations: {
+        # Enable this section for CNLB support (Below values are for example purpose, please update values according to CNLB deployment in setup)
+        #        k8s.v1.cni.cncf.io/networks: default/nf-sig3-egr3@nf-sig3-egr3
+      }
+  # To maintain exact replicas during upgrade and rollback.
+  rollingUpdate:
+    maxUnavailable: '20%'
+    maxSurge: '25%'
+  # Number of Pods that will be unavailable during a disruption.
+  pdb:
+    maxUnavailable: '20%'
+
+nwdaf-agent:
+  envMysqlDatabaseConfigServer: *configServerDB
+  envMysqlDatabase: occnp_pcf_nwdaf_agent
+  # To maintain exact replicas during upgrade and rollback.
+  rollingUpdate:
+    maxUnavailable: '20%'
+    maxSurge: '25%'
+  # Number of Pods that will be unavailable during a disruption.
+  pdb:
+    maxUnavailable: '20%'

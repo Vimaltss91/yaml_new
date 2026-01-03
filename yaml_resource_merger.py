@@ -15,11 +15,15 @@ import sys
 import yaml
 
 # Import from merger package
-from merger.constants import FILE_ENCODING, DEFAULT_BASE_INDENT
-from merger.file_ops import load_resources_yaml
-from merger.service_processor import process_service
-from merger.logger import setup_logging
-from merger.exceptions import MergerError
+from merger import (
+    FILE_ENCODING, 
+    DEFAULT_BASE_INDENT,
+    load_resources_yaml,
+    process_service,
+    setup_logging,
+    MergerError
+)
+from validate import validate_merge
 
 def main():
     parser = argparse.ArgumentParser(
@@ -72,7 +76,7 @@ def main():
     output_file = args.output_file if args.output_file else values_file
     
     logger.info("=" * 70)
-    logger.info("YAML Resource Merger (Universal - Both Annotation Styles)".center(70))
+    logger.info("YAML Resource Merger".center(70))
     logger.info("=" * 70)
     
     try:
@@ -102,7 +106,7 @@ def main():
                 logger.warning(f"   >> {service_name}: empty, skipping")
                 continue
             
-            # process_service handles all the complexity
+            # process_service handles 
             lines, changes = process_service(lines, service_name, service_config, base_indent=DEFAULT_BASE_INDENT)
             
             # Log summary for the service
@@ -114,7 +118,7 @@ def main():
                 if not_found_count > 0:
                      logger.info(f"   {service_name}: {success_count} applied, {not_found_count} not found")
                 else:
-                     logger.info(f"   {service_name}: {success_count} changes applied")
+                     logger.debug(f"   {service_name}: {success_count} changes applied")
             
             for c in changes:
                 if "NOT FOUND" in c:
@@ -136,11 +140,10 @@ def main():
         logger.info(f"   Lines: {original_count} -> {new_count} ({new_count - original_count:+d})")
         
         logger.info("Validating...")
-        try:
-            yaml.safe_load(content)
-            logger.info("   YAML is valid!")
-        except yaml.YAMLError as e:
-            logger.warning(f"   WARNING: YAML error: {e}")
+        if not validate_merge(resources_file, output_file, verbose=args.verbose, quiet=args.quiet):
+            logger.warning("   WARNING: Validation failed! Check logs for details.")
+        else:
+            logger.info("   Validation passed!")
         
         logger.info("-" * 70)
         logger.info(f"   Total changes: {len(all_changes)}")

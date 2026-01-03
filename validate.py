@@ -20,17 +20,19 @@ Example:
 import yaml
 import argparse
 import sys
+import logging
 from pathlib import Path
 from typing import Dict, Any, List, Tuple
-from merger.constants import (
+from merger import (
     ANNOTATIONS_KEY,
     DEPLOYMENT_KEY,
     POD_ANNOTATIONS_KEY,
     CUSTOM_EXTENSION_KEY,
     FILE_ENCODING,
-    INDIVIDUAL_RESOURCE_FIELDS
+    INDIVIDUAL_RESOURCE_FIELDS,
+    setup_logging,
+    get_logger
 )
-from merger.logger import setup_logging
 
 logger = None  # Will be initialized in main
 
@@ -77,9 +79,9 @@ class ValidationReport:
     
     def print_report(self) -> bool:
         """Print the validation report and return success status."""
-        logger.info("\n" + "=" * 80)
-        logger.info(" VALIDATION REPORT ".center(80, "="))
-        logger.info("=" * 80)
+        # logger.info("\n" + "=" * 80)
+        # logger.info(" VALIDATION REPORT ".center(80, "="))
+        # logger.info("=" * 80)
         
         if self.passed:
             logger.info(f"\n[PASSED] {len(self.passed)} checks passed:")
@@ -349,26 +351,33 @@ def validate_array_podannotations(service_name: str, array_key: str, items: List
                                      f"Expected: {expected_val}, Got: {actual_val}")
 
 
-def main():
-    global logger
+from merger import get_logger
+
+logger = None  # Will be initialized via setup_logging in main or get_logger in validate_merge
+
+# ... (Previous code remains, but logger logic inside main changes)
+
+def validate_merge(resources_file: str, values_file: str, verbose: bool = False, quiet: bool = False) -> bool:
+    """Run validation logic programmatically.
     
-    parser = argparse.ArgumentParser(description='YAML Resource Validation')
-    parser.add_argument('-r', '--resources', required=True, help='Resources YAML file')
-    parser.add_argument('-v', '--values', required=True, help='Values YAML file')
-    parser.add_argument('--verbose', action='store_true', help='Enable verbose output')
-    parser.add_argument('--quiet', action='store_true', help='Suppress info output')
-    
-    # Check for legacy positional args if argparse fails
-    if len(sys.argv) == 3 and not sys.argv[1].startswith('-'):
-        sys.argv = [sys.argv[0], '-r', sys.argv[1], '-v', sys.argv[2]]
+    Args:
+        resources_file: Path to resources YAML
+        values_file: Path to values YAML
+        verbose: Enable detailed logging
+        quiet: Suppress info logging
         
-    args = parser.parse_args()
-    
-    # Initialize logger
-    logger = setup_logging(verbose=args.verbose, quiet=args.quiet)
-    
-    resources_file = args.resources
-    values_file = args.values
+    Returns:
+        True if validation passed, False otherwise
+    """
+    global logger
+    # If logger is already configured (e.g. by main script), use it
+    # Otherwise set it up (stand-alone mode)
+    if not logger:
+        # Check if root logger is configured
+        if logging.getLogger().hasHandlers() or logging.getLogger('yaml_merger').hasHandlers():
+             logger = get_logger()
+        else:
+             logger = setup_logging(verbose=verbose, quiet=quiet)
     
     logger.info("=" * 80)
     logger.info(" YAML RESOURCE VALIDATION ".center(80))
@@ -379,9 +388,9 @@ def main():
     try:
         resources = load_yaml_file(resources_file)
         values = load_yaml_file(values_file)
-    except Exception as e:
+    except Exception:
         # Error already logged by load_yaml_file
-        sys.exit(1)
+        return False
     
     logger.info(f"  Found {len(resources)} services in resources.yaml")
     
@@ -420,7 +429,28 @@ def main():
                 if POD_ANNOTATIONS_KEY in value[0]:
                     validate_array_podannotations(service_name, key, value, values, report)
     
-    success = report.print_report()
+    return report.print_report()
+
+
+def main():
+    global logger
+    
+    parser = argparse.ArgumentParser(description='YAML Resource Validation')
+    parser.add_argument('-r', '--resources', required=True, help='Resources YAML file')
+    parser.add_argument('-v', '--values', required=True, help='Values YAML file')
+    parser.add_argument('--verbose', action='store_true', help='Enable verbose output')
+    parser.add_argument('--quiet', action='store_true', help='Suppress info output')
+    
+    # Check for legacy positional args if argparse fails
+    if len(sys.argv) == 3 and not sys.argv[1].startswith('-'):
+        sys.argv = [sys.argv[0], '-r', sys.argv[1], '-v', sys.argv[2]]
+        
+    args = parser.parse_args()
+    
+    # Stand-alone uses setup_logging
+    logger = setup_logging(verbose=args.verbose, quiet=args.quiet)
+    
+    success = validate_merge(args.resources, args.values)
     sys.exit(0 if success else 1)
 
 

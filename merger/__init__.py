@@ -8,59 +8,58 @@ Components:
     - constants: Configuration constants and magic values
     - file_ops: File operations and backup handling
     - block_finder: Functions for finding blocks in YAML structure
-    - content_generator: Functions for generating YAML content
-    - config: Configuration management
+    - logger: Centralized logging configuration
+    - exceptions: Custom exception classes
+    - service_processor: Main service processing logic
+    - resource_processor: Resource block handling
+    - annotation_processor: Annotation handling
 """
 
-# Import constants for easy access
+# Import constants directly
 from .constants import (
-    NOT_FOUND,
     DEFAULT_BASE_INDENT,
     FILE_ENCODING,
-    COMMENT_PREFIX,
     DEPLOYMENT_KEY,
     ANNOTATIONS_KEY,
     POD_ANNOTATIONS_KEY,
-    RESOURCES_KEY,
     CUSTOM_EXTENSION_KEY,
-    SKIP_KEYS,
-    INDIVIDUAL_RESOURCE_FIELDS,
-    SERVICE_INDENT_SIZE,
-    NESTED_INDENT_SIZE,
-    DEPLOYMENT_INDENT_SIZE,
-    DEEP_NESTED_INDENT_SIZE,
-    RESOURCE_LIMIT_KEYS
+    INDIVIDUAL_RESOURCE_FIELDS
 )
 
 # Module version
-__version__ = '2.0.0'
+__version__ = '2.1.0'
 
-# Import key functions for easier access
+# Import key functions and classes for easier access
 from .file_ops import load_resources_yaml, create_backup
 from .service_processor import process_service
+from .logger import setup_logging, get_logger
+from .exceptions import (
+    MergerError, 
+    ResourceLoadError, 
+    ValuesLoadError, 
+    BackupError
+)
 
 __all__ = [
-    # Constants
-    'NOT_FOUND',
+    # Constants (Used by external scripts)
     'DEFAULT_BASE_INDENT',
     'FILE_ENCODING',
-    'COMMENT_PREFIX',
     'DEPLOYMENT_KEY',
     'ANNOTATIONS_KEY',
     'POD_ANNOTATIONS_KEY',
-    'RESOURCES_KEY',
     'CUSTOM_EXTENSION_KEY',
-    'SKIP_KEYS',
     'INDIVIDUAL_RESOURCE_FIELDS',
-    'SERVICE_INDENT_SIZE',
-    'NESTED_INDENT_SIZE',
-    'DEPLOYMENT_INDENT_SIZE',
-    'DEEP_NESTED_INDENT_SIZE',
-    'RESOURCE_LIMIT_KEYS',
     # File operations
     'load_resources_yaml',
     'create_backup',
     # Service processing
     'process_service',
+    # Logging
+    'setup_logging',
+    'get_logger',
+    # Exceptions
+    'MergerError',
+    'ResourceLoadError',
+    'ValuesLoadError',
+    'BackupError'
 ]
-
