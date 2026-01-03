@@ -21,7 +21,7 @@ from .constants import (
 )
 from .logger import get_logger
 
-from .block_finder import find_key_block, find_insert_position
+from .block_finder import find_key_block, find_insert_position, find_brace_block, find_array_item_by_name
 
 logger = get_logger()
 
@@ -29,28 +29,6 @@ logger = get_logger()
 # ============================================================================
 # ANNOTATION BLOCK FINDERS
 # ============================================================================
-
-def find_annotations_brace(lines: List[str], start: int, end: int, expected_indent: int, key: str = ANNOTATIONS_KEY) -> int:
-    """Find key: { line at the expected indent.
-    
-    Args:
-        lines: List of file lines
-        start: Start line index
-        end: End line index
-        expected_indent: Expected indentation level
-        key: The key to look for (default: annotations)
-        
-    Returns:
-        Line index if found, NOT_FOUND otherwise
-    """
-    for i in range(start + 1, end):
-        line = lines[i]
-        if f'{key}:' in line and '{' in line:
-            actual_indent = len(line) - len(line.lstrip())
-            if actual_indent == expected_indent:
-                return i
-    return NOT_FOUND
-
 
 def find_deployment_annotations(lines: List[str], start: int, end: int, service_indent: int) -> int:
     """Find deployment.customExtension.annotations block (PCF style).
@@ -70,9 +48,10 @@ def find_deployment_annotations(lines: List[str], start: int, end: int, service_
     if deploy_start == NOT_FOUND:
         return NOT_FOUND
     
-    return find_annotations_brace(
+    return find_brace_block(
         lines, deploy_start, deploy_end, 
-        service_indent + (2 * SERVICE_INDENT_SIZE)
+        service_indent + (2 * SERVICE_INDENT_SIZE),
+        key=ANNOTATIONS_KEY
     )
 
 
@@ -94,29 +73,11 @@ def detect_annotation_style(lines: List[str], svc_start: int, svc_end: int, serv
         return DEPLOYMENT_KEY, deploy_ann
     
     # Check for direct annotations style
-    direct_ann = find_annotations_brace(lines, svc_start, svc_end, service_indent)
+    direct_ann = find_brace_block(lines, svc_start, svc_end, service_indent, key=ANNOTATIONS_KEY)
     if direct_ann >= 0:
         return 'direct', direct_ann
     
     return None, NOT_FOUND
-
-
-def find_pod_annotations_in_item(lines: List[str], item_start: int, item_end: int) -> int:
-    """Find podAnnotations: { or podAnnotations: {} within an array item.
-    
-    Args:
-        lines: List of file lines
-        item_start: Item start line index
-        item_end: Item end line index
-        
-    Returns:
-        Line index if found, NOT_FOUND otherwise
-    """
-    for i in range(item_start, item_end):
-        line = lines[i]
-        if f'{POD_ANNOTATIONS_KEY}:' in line and '{' in line:
-            return i
-    return NOT_FOUND
 
 
 # ============================================================================
@@ -308,41 +269,6 @@ def _process_pod_annotations(lines: List[str], svc_start: int, svc_end: int,
 # ARRAY ANNOTATION PROCESSING
 # ============================================================================
 
-def find_array_item_by_name(lines: List[str], start: int, end: int, 
-                            item_name: str, base_indent: int) -> Tuple[int, int, int]:
-    """Find an array item with a specific name value.
-    
-    Args:
-        lines: List of file lines
-        start: Start line index
-        end: End line index
-        item_name: Name of the array item to find
-        base_indent: Base indentation level
-        
-    Returns:
-        Tuple of (item_start, item_end, item_indent)
-    """
-    for i in range(start, end):
-        line = lines[i]
-        # Look for "- name: <item_name>" pattern
-        if f'- name: {item_name}' in line or f"- name: '{item_name}'" in line or f'- name: "{item_name}"' in line:
-            # Found the item, find its end
-            item_start = i
-            item_indent = len(line) - len(line.lstrip())
-            item_end = end
-            for j in range(i + 1, end):
-                next_line = lines[j]
-                if not next_line.strip():
-                    continue
-                next_indent = len(next_line) - len(next_line.lstrip())
-                # Next item in array or end of array
-                if next_indent <= item_indent and next_line.strip():
-                    item_end = j
-                    break
-            return item_start, item_end, item_indent
-    return NOT_FOUND, NOT_FOUND, NOT_FOUND
-
-
 def process_array_pod_annotations(lines: List[str], svc_start: int, svc_end: int,
                                   array_key: str, items_config: List[Dict], 
                                   service_indent: int) -> Tuple[List[str], List[str]]:
@@ -387,7 +313,7 @@ def process_array_pod_annotations(lines: List[str], svc_start: int, svc_end: int
             continue
         
         # Find podAnnotations in this item
-        ann_line = find_pod_annotations_in_item(lines, item_start, item_end)
+        ann_line = find_brace_block(lines, item_start, item_end, item_indent + SERVICE_INDENT_SIZE, key=POD_ANNOTATIONS_KEY)
         
         if ann_line >= 0:
             lines = insert_annotation_values(lines, ann_line, pod_annotations, key_name=POD_ANNOTATIONS_KEY)

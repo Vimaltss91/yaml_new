@@ -94,7 +94,6 @@ def find_key_block(
                 break
     
     if key_start == NOT_FOUND:
-        # Too verbose to log every miss, as this is often used for probing
         return NOT_FOUND, NOT_FOUND
     
     key_end = end
@@ -108,6 +107,81 @@ def find_key_block(
             break
     
     return key_start, key_end
+
+
+def find_brace_block(
+    lines: List[str], 
+    start: int, 
+    end: int, 
+    expected_indent: int, 
+    key: str
+) -> int:
+    """Find 'key: {' line at the expected indent (Flow Style Mapping).
+    
+    Args:
+        lines: List of file lines
+        start: Start line index
+        end: End line index
+        expected_indent: Expected indentation level
+        key: The key to look for
+        
+    Returns:
+        Line index if found, NOT_FOUND otherwise
+    """
+    for i in range(start + 1, end):
+        line = lines[i]
+        if f'{key}:' in line and '{' in line:
+            actual_indent = len(line) - len(line.lstrip())
+            if actual_indent == expected_indent:
+                return i
+    return NOT_FOUND
+
+
+def find_array_item_by_name(
+    lines: List[str], 
+    start: int, 
+    end: int, 
+    item_name: str, 
+    base_indent: int = None
+) -> Tuple[int, int, int]:
+    """Find an array item with a specific name value (e.g. - name: foo).
+    
+    Args:
+        lines: List of file lines
+        start: Start line index
+        end: End line index
+        item_name: Name of the array item to find
+        base_indent: Base indentation level (optional, strictly enforcement if provided)
+        
+    Returns:
+        Tuple of (item_start, item_end, item_indent)
+    """
+    for i in range(start, end):
+        line = lines[i]
+        # Look for "- name: <item_name>" pattern
+        if f'- name: {item_name}' in line or f"- name: '{item_name}'" in line or f'- name: "{item_name}"' in line:
+            
+            # Check indent if strictly required
+            current_indent = len(line) - len(line.lstrip())
+            if base_indent is not None and current_indent != base_indent:
+                continue
+                
+            # Found the item, find its end
+            item_start = i
+            item_indent = current_indent
+            item_end = end
+            for j in range(i + 1, end):
+                next_line = lines[j]
+                if not next_line.strip():
+                    continue
+                next_indent = len(next_line) - len(next_line.lstrip())
+                # Next item in array or end of array
+                # (Same logic: if indent is same or less, it's a sibling or parent)
+                if next_indent <= item_indent and next_line.strip():
+                    item_end = j
+                    break
+            return item_start, item_end, item_indent
+    return NOT_FOUND, NOT_FOUND, NOT_FOUND
 
 
 def find_insert_position(lines: List[str], svc_start: int, svc_end: int) -> int:

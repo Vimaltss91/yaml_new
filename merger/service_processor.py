@@ -19,9 +19,8 @@ from .constants import (
     NESTED_INDENT_SIZE,
     DEEP_NESTED_INDENT_SIZE
 )
-from .block_finder import find_service_block, find_key_block, find_insert_position
+from .block_finder import find_service_block, find_key_block, find_insert_position, find_brace_block
 from .annotation_processor import (
-    find_annotations_brace,
     insert_annotation_values,
     generate_annotations_block,
     find_deployment_annotations,
@@ -96,7 +95,7 @@ def _process_nested_service_config(lines, svc_start, svc_end, service_name, key,
         
         # Process nested annotations
         if ANNOTATIONS_KEY in value:
-            ann_line = find_annotations_brace(lines, nested_start, nested_end, service_indent + SERVICE_INDENT_SIZE)
+            ann_line = find_brace_block(lines, nested_start, nested_end, service_indent + SERVICE_INDENT_SIZE, key=ANNOTATIONS_KEY)
             if ann_line >= 0:
                 lines = insert_annotation_values(lines, ann_line, value[ANNOTATIONS_KEY], service_indent + NESTED_INDENT_SIZE)
                 changes.append(f"{service_name}.{key}: annotations inserted")
