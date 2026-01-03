@@ -667,11 +667,18 @@ def main():
         required=True,
         help='Path to the values YAML file to merge into (e.g., values.yaml)'
     )
+    parser.add_argument(
+        '-o', '--output',
+        dest='output_file',
+        required=False,
+        help='Path to the output file (default: overwrites the values file)'
+    )
     
     args = parser.parse_args()
     
     resources_file = args.resources_file
     values_file = args.values_file
+    output_file = args.output_file if args.output_file else values_file
     
     print("=" * 70)
     print("YAML Resource Merger (Universal - Both Annotation Styles)".center(70))
@@ -688,9 +695,9 @@ def main():
     original_count = len(lines)
     print(f"   Loaded {original_count} lines")
     
-    print("\nCreating backup...")
-    backup = create_backup(values_file)
-    print(f"   Backup: {backup}")
+    # print("\nCreating backup...")
+    # backup = create_backup(values_file)
+    # print(f"   Backup: {backup}")
     
     all_changes = []
     
@@ -708,7 +715,7 @@ def main():
     
     print("\nWriting output...")
     content = '\n'.join(lines)
-    with open(values_file, 'w', encoding='utf-8') as f:
+    with open(output_file, 'w', encoding='utf-8') as f:
         f.write(content)
     
     new_count = len(lines)
@@ -723,7 +730,8 @@ def main():
     
     print("\n" + "=" * 70)
     print(f"   Total changes: {len(all_changes)}")
-    print(f"   Backup: {backup}")
+    print(f"   Output file: {output_file}")
+    # print(f"   Backup: {backup}")
     print("\nDone!")
 
 
