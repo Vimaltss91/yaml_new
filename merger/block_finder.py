@@ -11,7 +11,7 @@ This module provides utilities for finding:
 
 from typing import List, Tuple
 
-from .config import NOT_FOUND, COMMENT_PREFIX, DEFAULT_BASE_INDENT
+from .constants import NOT_FOUND, COMMENT_PREFIX, DEFAULT_BASE_INDENT
 
 
 def find_service_block(

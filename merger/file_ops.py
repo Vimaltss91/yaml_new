@@ -12,7 +12,7 @@ import shutil
 from datetime import datetime
 import yaml
 
-from .config import FILE_ENCODING
+from .constants import FILE_ENCODING
 
 
 def load_resources_yaml(filepath: str) -> Dict[str, Any]:
