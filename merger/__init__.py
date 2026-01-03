@@ -2,7 +2,6 @@
 YAML Resource Merger Module
 
 This module contains all the components for merging YAML resource files
-while preserving comments and formatting.
 
 Components:
     - constants: Configuration constants and magic values
@@ -29,7 +28,7 @@ from .constants import (
 # Module version
 __version__ = '2.1.0'
 
-# Import key functions and classes for easier access
+# Import key functions and classes
 from .file_ops import load_resources_yaml, create_backup
 from .service_processor import process_service
 from .logger import setup_logging, get_logger
@@ -41,7 +40,7 @@ from .exceptions import (
 )
 
 __all__ = [
-    # Constants (Used by external scripts)
+    # Constants
     'DEFAULT_BASE_INDENT',
     'FILE_ENCODING',
     'DEPLOYMENT_KEY',
