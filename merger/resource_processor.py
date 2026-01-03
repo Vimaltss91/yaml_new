@@ -17,6 +17,9 @@ from .constants import (
     RESOURCES_KEY
 )
 from .block_finder import find_key_block
+from .logger import get_logger
+
+logger = get_logger()
 
 
 # ============================================================================
@@ -70,6 +73,7 @@ def _process_resource_block(lines: List[str], svc_start: int, svc_end: int,
     
     if res_start >= 0:
         lines = lines[:res_start] + generate_resources_block(resources, indent, key) + lines[res_end:]
+        logger.debug(f"{key} block found and replaced at lines {res_start}-{res_end}")
         return lines, f"{key} replaced"
     else:
         insert_pos = find_insert_position(lines, svc_start, svc_end)

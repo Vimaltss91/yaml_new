@@ -13,6 +13,10 @@ from datetime import datetime
 import yaml
 
 from .constants import FILE_ENCODING
+from .logger import get_logger
+from .exceptions import ResourceLoadError, BackupError, ValuesLoadError
+
+logger = get_logger()
 
 
 def load_resources_yaml(filepath: str) -> Dict[str, Any]:
@@ -38,21 +42,24 @@ def load_resources_yaml(filepath: str) -> Dict[str, Any]:
         >>> print(resources.keys())
         dict_keys(['service1', 'service2'])
     """
+
+    logger.debug(f"Attempting to load resources from: {filepath}")
+    
     try:
         with open(filepath, 'r', encoding=FILE_ENCODING) as f:
             content = f.read()
     except FileNotFoundError:
-        raise FileNotFoundError(
-            f"Resources file not found: {filepath}"
-        )
+        msg = f"Resources file not found: {filepath}"
+        logger.error(msg)
+        raise ResourceLoadError(msg)
     except PermissionError:
-        raise PermissionError(
-            f"Permission denied when reading file: {filepath}"
-        )
+        msg = f"Permission denied when reading file: {filepath}"
+        logger.error(msg)
+        raise ResourceLoadError(msg)
     except Exception as e:
-        raise IOError(
-            f"Error reading file {filepath}: {str(e)}"
-        )
+        msg = f"Error reading file {filepath}: {str(e)}"
+        logger.error(msg)
+        raise ResourceLoadError(msg)
     
     class DupLoader(yaml.SafeLoader):
         pass
@@ -67,11 +74,13 @@ def load_resources_yaml(filepath: str) -> Dict[str, Any]:
     )
     
     try:
-        return yaml.load(content, Loader=DupLoader) or {}
+        data = yaml.load(content, Loader=DupLoader) or {}
+        logger.debug(f"Successfully loaded {len(data)} items from {filepath}")
+        return data
     except yaml.YAMLError as e:
-        raise yaml.YAMLError(
-            f"Invalid YAML syntax in {filepath}: {str(e)}"
-        )
+        msg = f"Invalid YAML syntax in {filepath}: {str(e)}"
+        logger.error(msg)
+        raise ResourceLoadError(msg)
 
 
 def create_backup(filepath: str) -> str:
@@ -82,9 +91,18 @@ def create_backup(filepath: str) -> str:
         
     Returns:
         Path to the backup file
+        
+    Raises:
+        BackupError: If backup creation fails
     """
-    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-    backup = f"{filepath}.backup_{timestamp}"
-    shutil.copy2(filepath, backup)
-    return backup
+    try:
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        backup = f"{filepath}.backup_{timestamp}"
+        shutil.copy2(filepath, backup)
+        logger.info(f"Created backup: {backup}")
+        return backup
+    except Exception as e:
+        msg = f"Failed to create backup for {filepath}: {str(e)}"
+        logger.error(msg)
+        raise BackupError(msg)
 

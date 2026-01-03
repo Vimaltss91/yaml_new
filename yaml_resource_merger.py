@@ -18,12 +18,31 @@ import yaml
 from merger.constants import FILE_ENCODING, DEFAULT_BASE_INDENT
 from merger.file_ops import load_resources_yaml
 from merger.service_processor import process_service
+from merger.logger import setup_logging
+from merger.exceptions import MergerError
 
 def main():
     parser = argparse.ArgumentParser(
         description='YAML Resource Merger - Preserves ALL comments and inserts new values without replacing existing content.'
     )
-    # ... (args parsing unchanged) ...
+    
+    # Logging arguments
+    parser.add_argument(
+        '--verbose',
+        action='store_true',
+        help='Enable verbose debug logging'
+    )
+    parser.add_argument(
+        '--quiet',
+        action='store_true',
+        help='Suppress informational logging'
+    )
+    parser.add_argument(
+        '--log-file',
+        dest='log_file',
+        help='Path to write logs to'
+    )
+
     parser.add_argument(
         '-r', '--resources',
         dest='resources_file',
@@ -45,79 +64,83 @@ def main():
     
     args = parser.parse_args()
     
+    # Setup logging
+    logger = setup_logging(verbose=args.verbose, quiet=args.quiet, log_file=args.log_file)
+    
     resources_file = args.resources_file
     values_file = args.values_file
     output_file = args.output_file if args.output_file else values_file
     
-    print("=" * 70)
-    print("YAML Resource Merger (Universal - Both Annotation Styles)".center(70))
-    print("=" * 70)
+    logger.info("=" * 70)
+    logger.info("YAML Resource Merger (Universal - Both Annotation Styles)".center(70))
+    logger.info("=" * 70)
     
-    print(f"\nLoading {resources_file}...")
     try:
+        logger.info(f"Loading {resources_file}...")
         resources = load_resources_yaml(resources_file)
-    except Exception as e:
-        print(f"Error loading resources: {e}")
-        sys.exit(1)
+            
+        logger.info(f"   Found {len(resources)} service configurations")
         
-    print(f"   Found {len(resources)} service configurations")
-    
-    print(f"\nLoading {values_file}...")
-    try:
-        with open(values_file, 'r', encoding=FILE_ENCODING) as f:
-            content = f.read()
-    except Exception as e:
-        print(f"Error loading values file: {e}")
-        sys.exit(1)
+        logger.info(f"Loading {values_file}...")
+        try:
+            with open(values_file, 'r', encoding=FILE_ENCODING) as f:
+                content = f.read()
+        except Exception as e:
+            logger.error(f"Error loading values file: {e}")
+            sys.exit(1)
+            
+        lines = content.split('\n')
+        original_count = len(lines)
+        logger.info(f"   Loaded {original_count} lines")
         
-    lines = content.split('\n')
-    original_count = len(lines)
-    print(f"   Loaded {original_count} lines")
-    
-    # Optional: Create backup
-    # from merger.file_ops import create_backup
-    # print("\nCreating backup...")
-    # backup = create_backup(values_file)
-    # print(f"   Backup: {backup}")
-    
-    all_changes = []
-    
-    print("\nProcessing services...")
-    
-    for service_name, service_config in resources.items():
-        if service_config is None:
-            print(f"   >> {service_name}: empty, skipping")
-            continue
+        all_changes = []
         
-        # process_service handles all the complexity
-        lines, changes = process_service(lines, service_name, service_config, base_indent=DEFAULT_BASE_INDENT)
-        for c in changes:
-            print(f"   [OK] {c}")
-            all_changes.append(c)
-    
-    print("\nWriting output...")
-    content = '\n'.join(lines)
-    try:
-        with open(output_file, 'w', encoding=FILE_ENCODING) as f:
-            f.write(content)
-    except Exception as e:
-        print(f"Error writing output file: {e}")
+        logger.info("Processing services...")
+        
+        for service_name, service_config in resources.items():
+            if service_config is None:
+                logger.warning(f"   >> {service_name}: empty, skipping")
+                continue
+            
+            # process_service handles all the complexity
+            lines, changes = process_service(lines, service_name, service_config, base_indent=DEFAULT_BASE_INDENT)
+            for c in changes:
+                if "NOT FOUND" in c:
+                    logger.warning(f"   [WARN] {c}")
+                else:
+                    logger.info(f"   [OK] {c}")
+                all_changes.append(c)
+        
+        logger.info("Writing output...")
+        content = '\n'.join(lines)
+        try:
+            with open(output_file, 'w', encoding=FILE_ENCODING) as f:
+                f.write(content)
+        except Exception as e:
+            logger.error(f"Error writing output file: {e}")
+            sys.exit(1)
+            
+        new_count = len(lines)
+        logger.info(f"   Lines: {original_count} -> {new_count} ({new_count - original_count:+d})")
+        
+        logger.info("Validating...")
+        try:
+            yaml.safe_load(content)
+            logger.info("   YAML is valid!")
+        except yaml.YAMLError as e:
+            logger.warning(f"   WARNING: YAML error: {e}")
+        
+        logger.info("-" * 70)
+        logger.info(f"   Total changes: {len(all_changes)}")
+        logger.info(f"   Output file: {output_file}")
+        logger.info("Done!")
+        
+    except MergerError as e:
+        logger.error(f"Merger failed: {e}")
         sys.exit(1)
-    
-    new_count = len(lines)
-    print(f"   Lines: {original_count} -> {new_count} ({new_count - original_count:+d})")
-    
-    print("\nValidating...")
-    try:
-        yaml.safe_load(content)
-        print("   YAML is valid!")
-    except yaml.YAMLError as e:
-        print(f"   WARNING: YAML error: {e}")
-    
-    print("\n" + "=" * 70)
-    print(f"   Total changes: {len(all_changes)}")
-    print(f"   Output file: {output_file}")
-    print("\nDone!")
+    except Exception as e:
+        logger.error(f"Unexpected error: {e}", exc_info=True)
+        sys.exit(1)
 
 
 if __name__ == "__main__":

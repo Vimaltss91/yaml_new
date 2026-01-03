@@ -36,6 +36,9 @@ from .resource_processor import (
     _is_resource_block,
     generate_resources_block
 )
+from .logger import get_logger
+
+logger = get_logger()
 
 
 # ============================================================================
@@ -257,7 +260,10 @@ def process_service(lines, service_name, config, base_indent=0):
     # Find service block
     svc_start, svc_end = find_service_block(lines, service_name, base_indent)
     if svc_start == -1:
+        logger.warning(f"Service '{service_name}' not found in values file")
         return lines, [f"{service_name}: NOT FOUND"]
+    
+    logger.info(f"Processing service: {service_name} (lines {svc_start}-{svc_end})")
     
     # Process annotations based on style in resources.yaml
     if DEPLOYMENT_KEY in config and CUSTOM_EXTENSION_KEY in config[DEPLOYMENT_KEY]:

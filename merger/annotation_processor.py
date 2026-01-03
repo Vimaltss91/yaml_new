@@ -19,6 +19,9 @@ from .constants import (
     SERVICE_INDENT_SIZE,
     DEPLOYMENT_INDENT_SIZE
 )
+from .logger import get_logger
+
+logger = get_logger()
 
 
 # ============================================================================
@@ -159,6 +162,7 @@ def insert_annotation_values(lines: List[str], ann_line: int, values_dict: Dict,
     """
     line = lines[ann_line]
     base_indent = len(line) - len(line.lstrip())
+    logger.debug(f"Inserting {len(values_dict)} annotations at line {ann_line}")
     
     # Check if it's a single-line empty block like "annotations: {}"
     if '{}' in line:
@@ -278,6 +282,7 @@ def _process_pcf_annotations(lines: List[str], svc_start: int, svc_end: int,
     from .block_finder import find_insert_position
     
     style, ann_line = detect_annotation_style(lines, svc_start, svc_end, service_indent)
+    logger.debug(f"PCF Annotation processing for {service_name}: style={style}, line={ann_line}")
     
     if ann_line >= 0:
         value_indent = service_indent + DEPLOYMENT_INDENT_SIZE if style == DEPLOYMENT_KEY else service_indent + SERVICE_INDENT_SIZE
@@ -313,6 +318,7 @@ def _process_direct_annotations(lines: List[str], svc_start: int, svc_end: int,
     from .block_finder import find_insert_position
     
     style, ann_line = detect_annotation_style(lines, svc_start, svc_end, service_indent)
+    logger.debug(f"Direct Annotation processing for {service_name}: style={style}, line={ann_line}")
     
     if ann_line >= 0:
         value_indent = service_indent + SERVICE_INDENT_SIZE if style == 'direct' else service_indent + DEPLOYMENT_INDENT_SIZE

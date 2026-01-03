@@ -12,6 +12,9 @@ This module provides utilities for finding:
 from typing import List, Tuple
 
 from .constants import NOT_FOUND, COMMENT_PREFIX, DEFAULT_BASE_INDENT
+from .logger import get_logger
+
+logger = get_logger()
 
 
 def find_service_block(
@@ -44,6 +47,7 @@ def find_service_block(
             break
     
     if start == NOT_FOUND:
+        logger.debug(f"Service block '{service_name}' not found")
         return NOT_FOUND, NOT_FOUND
     
     end = len(lines)
@@ -57,6 +61,7 @@ def find_service_block(
             end = i
             break
     
+    logger.debug(f"Found service '{service_name}' at lines {start}-{end}")
     return start, end
 
 
@@ -89,6 +94,7 @@ def find_key_block(
                 break
     
     if key_start == NOT_FOUND:
+        # Too verbose to log every miss, as this is often used for probing
         return NOT_FOUND, NOT_FOUND
     
     key_end = end
