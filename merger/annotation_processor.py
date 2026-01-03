@@ -21,6 +21,8 @@ from .constants import (
 )
 from .logger import get_logger
 
+from .block_finder import find_key_block, find_insert_position
+
 logger = get_logger()
 
 
@@ -28,21 +30,22 @@ logger = get_logger()
 # ANNOTATION BLOCK FINDERS
 # ============================================================================
 
-def find_annotations_brace(lines: List[str], start: int, end: int, expected_indent: int) -> int:
-    """Find annotations: { line at the expected indent.
+def find_annotations_brace(lines: List[str], start: int, end: int, expected_indent: int, key: str = ANNOTATIONS_KEY) -> int:
+    """Find key: { line at the expected indent.
     
     Args:
         lines: List of file lines
         start: Start line index
         end: End line index
         expected_indent: Expected indentation level
+        key: The key to look for (default: annotations)
         
     Returns:
         Line index if found, NOT_FOUND otherwise
     """
     for i in range(start + 1, end):
         line = lines[i]
-        if f'{ANNOTATIONS_KEY}:' in line and '{' in line:
+        if f'{key}:' in line and '{' in line:
             actual_indent = len(line) - len(line.lstrip())
             if actual_indent == expected_indent:
                 return i
@@ -80,27 +83,6 @@ def find_deployment_annotations(lines: List[str], start: int, end: int, service_
     return NOT_FOUND
 
 
-def find_direct_annotations(lines: List[str], start: int, end: int, service_indent: int) -> int:
-    """Find direct annotations: { block at service level.
-    
-    Args:
-        lines: List of file lines
-        start: Start line index
-        end: End line index
-        service_indent: Service indentation level
-        
-    Returns:
-        Line index if found, NOT_FOUND otherwise
-    """
-    for i in range(start + 1, end):
-        line = lines[i]
-        if f'{ANNOTATIONS_KEY}:' in line and '{' in line:
-            actual_indent = len(line) - len(line.lstrip())
-            if actual_indent == service_indent:
-                return i
-    return NOT_FOUND
-
-
 def detect_annotation_style(lines: List[str], svc_start: int, svc_end: int, service_indent: int) -> Tuple[str, int]:
     """Detect if the file uses deployment.customExtension.annotations or direct annotations.
     
@@ -119,7 +101,7 @@ def detect_annotation_style(lines: List[str], svc_start: int, svc_end: int, serv
         return DEPLOYMENT_KEY, deploy_ann
     
     # Check for direct annotations style
-    direct_ann = find_direct_annotations(lines, svc_start, svc_end, service_indent)
+    direct_ann = find_annotations_brace(lines, svc_start, svc_end, service_indent)
     if direct_ann >= 0:
         return 'direct', direct_ann
     
@@ -148,26 +130,32 @@ def find_pod_annotations_in_item(lines: List[str], item_start: int, item_end: in
 # ANNOTATION VALUE INSERTION
 # ============================================================================
 
-def insert_annotation_values(lines: List[str], ann_line: int, values_dict: Dict, value_indent: int) -> List[str]:
+def insert_annotation_values(lines: List[str], ann_line: int, values_dict: Dict, value_indent: int = None, key_name: str = ANNOTATIONS_KEY) -> List[str]:
     """Insert new annotation values - handles both multi-line and single-line {} blocks.
     
     Args:
         lines: List of file lines
         ann_line: Line index of annotations: { line
         values_dict: Dictionary of annotations to insert
-        value_indent: Indentation for annotation values
+        value_indent: Indentation for annotation values (optional, auto-detected if None)
+        key_name: The key name (e.g. annotations or podAnnotations)
         
     Returns:
         Modified list of lines
     """
     line = lines[ann_line]
     base_indent = len(line) - len(line.lstrip())
-    logger.debug(f"Inserting {len(values_dict)} annotations at line {ann_line}")
+    
+    # Auto-detect value indent if not provided (assume base + standard indent)
+    if value_indent is None:
+        value_indent = base_indent + SERVICE_INDENT_SIZE
+        
+    logger.debug(f"Inserting {len(values_dict)} items into {key_name} at line {ann_line}")
     
     # Check if it's a single-line empty block like "annotations: {}"
     if '{}' in line:
         # Replace the entire line with a proper multi-line block
-        new_lines = [f"{' ' * base_indent}{ANNOTATIONS_KEY}: {{"]
+        new_lines = [f"{' ' * base_indent}{key_name}: {{"]
         for key, value in values_dict.items():
             if isinstance(value, str):
                 new_lines.append(f"{' ' * (base_indent + SERVICE_INDENT_SIZE)}{key}: '{value}',")
@@ -183,41 +171,6 @@ def insert_annotation_values(lines: List[str], ann_line: int, values_dict: Dict,
                 new_lines.append(f"{' ' * value_indent}{key}: '{value}',")
             else:
                 new_lines.append(f"{' ' * value_indent}{key}: {value},")
-        return lines[:ann_line + 1] + new_lines + lines[ann_line + 1:]
-
-
-def insert_pod_annotation_values(lines: List[str], ann_line: int, values_dict: Dict) -> List[str]:
-    """Insert podAnnotations values - handles single-line {} blocks.
-    
-    Args:
-        lines: List of file lines
-        ann_line: Line index of podAnnotations: { line
-        values_dict: Dictionary of podAnnotations to insert
-        
-    Returns:
-        Modified list of lines
-    """
-    line = lines[ann_line]
-    base_indent = len(line) - len(line.lstrip())
-    
-    # Check if it's a single-line empty block like "podAnnotations: {}"
-    if '{}' in line:
-        new_lines = [f"{' ' * base_indent}{POD_ANNOTATIONS_KEY}: {{"]
-        for key, value in values_dict.items():
-            if isinstance(value, str):
-                new_lines.append(f"{' ' * (base_indent + SERVICE_INDENT_SIZE)}{key}: '{value}',")
-            else:
-                new_lines.append(f"{' ' * (base_indent + SERVICE_INDENT_SIZE)}{key}: {value},")
-        new_lines.append(f"{' ' * base_indent}}}")
-        return lines[:ann_line] + new_lines + lines[ann_line + 1:]
-    else:
-        # Multi-line block - insert after the opening brace
-        new_lines = []
-        for key, value in values_dict.items():
-            if isinstance(value, str):
-                new_lines.append(f"{' ' * (base_indent + SERVICE_INDENT_SIZE)}{key}: '{value}',")
-            else:
-                new_lines.append(f"{' ' * (base_indent + SERVICE_INDENT_SIZE)}{key}: {value},")
         return lines[:ann_line + 1] + new_lines + lines[ann_line + 1:]
 
 
@@ -264,7 +217,7 @@ def generate_annotations_block(annotations_dict: Dict, indent: int, use_deployme
 
 def _process_pcf_annotations(lines: List[str], svc_start: int, svc_end: int, 
                             annotations: Dict, service_indent: int, 
-                            base_indent: int, service_name: str) -> Tuple[List[str], str]:
+                            service_name: str) -> Tuple[List[str], str]:
     """Handle PCF-style deployment.customExtension.annotations.
     
     Args:
@@ -272,15 +225,11 @@ def _process_pcf_annotations(lines: List[str], svc_start: int, svc_end: int,
         svc_start, svc_end: Service block boundaries
         annotations: Dictionary of annotations to insert
         service_indent: Service indentation level
-        base_indent: Base indentation level
         service_name: Name of the service
         
     Returns:
         Tuple of (modified_lines, change_message)
     """
-    # Import here to avoid circular dependency
-    from .block_finder import find_insert_position
-    
     style, ann_line = detect_annotation_style(lines, svc_start, svc_end, service_indent)
     logger.debug(f"PCF Annotation processing for {service_name}: style={style}, line={ann_line}")
     
@@ -300,7 +249,7 @@ def _process_pcf_annotations(lines: List[str], svc_start: int, svc_end: int,
 
 def _process_direct_annotations(lines: List[str], svc_start: int, svc_end: int,
                                 annotations: Dict, service_indent: int, 
-                                base_indent: int, service_name: str) -> Tuple[List[str], str]:
+                                service_name: str) -> Tuple[List[str], str]:
     """Handle direct annotations at service level.
     
     Args:
@@ -308,15 +257,11 @@ def _process_direct_annotations(lines: List[str], svc_start: int, svc_end: int,
         svc_start, svc_end: Service block boundaries
         annotations: Dictionary of annotations to insert
         service_indent: Service indentation level
-        base_indent: Base indentation level
         service_name: Name of the service
         
     Returns:
         Tuple of (modified_lines, change_message)
     """
-    # Import here to avoid circular dependency
-    from .block_finder import find_insert_position
-    
     style, ann_line = detect_annotation_style(lines, svc_start, svc_end, service_indent)
     logger.debug(f"Direct Annotation processing for {service_name}: style={style}, line={ann_line}")
     
@@ -333,7 +278,7 @@ def _process_direct_annotations(lines: List[str], svc_start: int, svc_end: int,
 
 def _process_pod_annotations(lines: List[str], svc_start: int, svc_end: int,
                             pod_annotations: Dict, service_indent: int,
-                            base_indent: int, service_name: str) -> Tuple[List[str], str]:
+                            service_name: str) -> Tuple[List[str], str]:
     """Handle top-level podAnnotations.
     
     Args:
@@ -341,15 +286,11 @@ def _process_pod_annotations(lines: List[str], svc_start: int, svc_end: int,
         svc_start, svc_end: Service block boundaries
         pod_annotations: Dictionary of pod annotations to insert
         service_indent: Service indentation level
-        base_indent: Base indentation level
         service_name: Name of the service
         
     Returns:
         Tuple of (modified_lines, change_message)
     """
-    # Import here to avoid circular dependency
-    from .block_finder import find_key_block, find_insert_position
-    
     pod_ann_start, pod_ann_end = find_key_block(lines, svc_start, svc_end, POD_ANNOTATIONS_KEY, service_indent)
     
     if pod_ann_start >= 0:
@@ -431,9 +372,6 @@ def process_array_pod_annotations(lines: List[str], svc_start: int, svc_end: int
     Returns:
         Tuple of (modified_lines, changes_list)
     """
-    # Import here to avoid circular dependency
-    from .block_finder import find_key_block
-    
     changes = []
     
     # Find the array key in values.yaml
@@ -465,7 +403,7 @@ def process_array_pod_annotations(lines: List[str], svc_start: int, svc_end: int
         ann_line = find_pod_annotations_in_item(lines, item_start, item_end)
         
         if ann_line >= 0:
-            lines = insert_pod_annotation_values(lines, ann_line, pod_annotations)
+            lines = insert_annotation_values(lines, ann_line, pod_annotations, key_name=POD_ANNOTATIONS_KEY)
             changes.append(f"{array_key}.{item_name}: {POD_ANNOTATIONS_KEY} inserted")
         else:
             changes.append(f"{array_key}.{item_name}: no {POD_ANNOTATIONS_KEY} field found")

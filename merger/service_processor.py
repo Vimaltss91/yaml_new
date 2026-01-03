@@ -271,7 +271,7 @@ def process_service(lines, service_name, config, base_indent=0):
         if ANNOTATIONS_KEY in custom_ext:
             lines, change = _process_pcf_annotations(
                 lines, svc_start, svc_end, custom_ext[ANNOTATIONS_KEY], 
-                service_indent, base_indent, service_name
+                service_indent, service_name
             )
             changes.append(change)
             svc_start, svc_end = find_service_block(lines, service_name, base_indent)
@@ -279,7 +279,7 @@ def process_service(lines, service_name, config, base_indent=0):
     elif ANNOTATIONS_KEY in config:
         lines, change = _process_direct_annotations(
             lines, svc_start, svc_end, config[ANNOTATIONS_KEY], 
-            service_indent, base_indent, service_name
+            service_indent, service_name
         )
         changes.append(change)
         svc_start, svc_end = find_service_block(lines, service_name, base_indent)
@@ -287,7 +287,7 @@ def process_service(lines, service_name, config, base_indent=0):
     elif POD_ANNOTATIONS_KEY in config:
         lines, change = _process_pod_annotations(
             lines, svc_start, svc_end, config[POD_ANNOTATIONS_KEY], 
-            service_indent, base_indent, service_name
+            service_indent, service_name
         )
         changes.append(change)
         svc_start, svc_end = find_service_block(lines, service_name, base_indent)
