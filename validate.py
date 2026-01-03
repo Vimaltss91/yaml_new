@@ -401,7 +401,45 @@ def validate_merge(resources_file: str, values_file: str, verbose: bool = False,
                 if POD_ANNOTATIONS_KEY in value[0]:
                     validate_array_podannotations(service_name, key, value, values, report)
     
-    return report.print_report()
+    schema_valid = validate_schema(values_file)
+    
+    return report.print_report() and schema_valid
+
+
+def validate_schema(values_file: str, schema_file: str = 'values_schema.json') -> bool:
+    """Run JSON schema validation on the values file."""
+    try:
+        import jsonschema
+        import json
+    except ImportError:
+        logger.warning("jsonschema library not installed. Skipping schema validation.")
+        return True
+
+    if not Path(schema_file).exists():
+        logger.warning(f"Schema file {schema_file} not found. Skipping schema validation.")
+        return True
+
+    logger.info("-" * 80)
+    logger.info(" SCHEMA VALIDATION ".center(80))
+    logger.info("-" * 80)
+
+    try:
+        with open(schema_file, 'r') as f:
+            schema = json.load(f)
+        
+        values = load_yaml_file(values_file)
+        
+        jsonschema.validate(instance=values, schema=schema)
+        logger.info("[PASSED] Schema validation passed")
+        return True
+        
+    except jsonschema.exceptions.ValidationError as e:
+        logger.error(f"[FAILED] Schema validation failed: {e.message}")
+        logger.error(f"  Path: {' -> '.join(str(p) for p in e.path)}")
+        return False
+    except Exception as e:
+        logger.error(f"[FAILED] Error during schema validation: {e}")
+        return False
 
 
 def main():

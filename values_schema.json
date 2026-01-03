@@ -1,0 +1,144 @@
+{
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "description": "Validation schema for Service Values",
+    "properties": {
+        "global": {
+            "type": "object"
+        }
+    },
+    "patternProperties": {
+        "^[a-zA-Z0-9_-]+$": {
+            "type": "object",
+            "properties": {
+                "annotations": {
+                    "$ref": "#/definitions/annotations"
+                },
+                "podAnnotations": {
+                    "$ref": "#/definitions/annotations"
+                },
+                "resources": {
+                    "$ref": "#/definitions/resources"
+                },
+                "initSidecarResources": {
+                    "$ref": "#/definitions/resources"
+                },
+                "cpuRequest": {
+                    "type": [
+                        "string",
+                        "number"
+                    ]
+                },
+                "cpuLimit": {
+                    "type": [
+                        "string",
+                        "number"
+                    ]
+                },
+                "memoryRequest": {
+                    "type": [
+                        "string",
+                        "number"
+                    ]
+                },
+                "memoryLimit": {
+                    "type": [
+                        "string",
+                        "number"
+                    ]
+                },
+                "deployment": {
+                    "type": "object",
+                    "properties": {
+                        "customExtension": {
+                            "type": "object",
+                            "properties": {
+                                "annotations": {
+                                    "$ref": "#/definitions/annotations"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "definitions": {
+        "resources": {
+            "type": "object",
+            "properties": {
+                "limits": {
+                    "$ref": "#/definitions/resourceValues"
+                },
+                "requests": {
+                    "$ref": "#/definitions/resourceValues"
+                }
+            },
+            "additionalProperties": true
+        },
+        "resourceValues": {
+            "type": "object",
+            "properties": {
+                "cpu": {
+                    "type": [
+                        "string",
+                        "number"
+                    ]
+                },
+                "memory": {
+                    "type": [
+                        "string",
+                        "number"
+                    ]
+                },
+                "ephemeral-storage": {
+                    "type": [
+                        "string",
+                        "number"
+                    ]
+                },
+                "ephemeralStorage": {
+                    "type": [
+                        "string",
+                        "number"
+                    ]
+                },
+                "initServiceCpu": {
+                    "type": [
+                        "string",
+                        "number"
+                    ]
+                },
+                "commonHooksCpu": {
+                    "type": [
+                        "string",
+                        "number"
+                    ]
+                },
+                "initServiceMemory": {
+                    "type": [
+                        "string",
+                        "number"
+                    ]
+                },
+                "commonHooksMemory": {
+                    "type": [
+                        "string",
+                        "number"
+                    ]
+                }
+            },
+            "additionalProperties": false
+        },
+        "annotations": {
+            "type": "object",
+            "additionalProperties": {
+                "type": [
+                    "string",
+                    "number",
+                    "boolean"
+                ]
+            }
+        }
+    }
+}
