@@ -10,7 +10,12 @@ This module handles all resource-related operations including:
 
 import yaml
 from typing import List, Dict, Tuple
-from .constants import INDIVIDUAL_RESOURCE_FIELDS
+from .constants import (
+    INDIVIDUAL_RESOURCE_FIELDS, 
+    SERVICE_INDENT_SIZE,
+    RESOURCE_LIMIT_KEYS,
+    RESOURCES_KEY
+)
 from .block_finder import find_key_block
 
 
@@ -18,7 +23,7 @@ from .block_finder import find_key_block
 # RESOURCE BLOCK GENERATION
 # ============================================================================
 
-def generate_resources_block(resources_dict: Dict, indent: int = 2, key_name: str = 'resources') -> List[str]:
+def generate_resources_block(resources_dict: Dict, indent: int = SERVICE_INDENT_SIZE, key_name: str = RESOURCES_KEY) -> List[str]:
     """Generate resources block.
     
     Args:
@@ -35,7 +40,7 @@ def generate_resources_block(resources_dict: Dict, indent: int = 2, key_name: st
     yaml_str = yaml.dump(resources_dict, default_flow_style=False, allow_unicode=True, sort_keys=False)
     for line in yaml_str.split('\n'):
         if line:
-            lines.append(' ' * (indent + 2) + line)
+            lines.append(' ' * (indent + SERVICE_INDENT_SIZE) + line)
     
     return lines
 
@@ -116,7 +121,7 @@ def _process_individual_resource_fields(lines: List[str], nested_start: int, nes
             
             # Refresh boundaries after each modification
             nested_start, nested_end = find_key_block(
-                lines, 0, len(lines), key, indent - 2
+                lines, 0, len(lines), key, indent - SERVICE_INDENT_SIZE
             ) if nested_start >= 0 else (nested_start, nested_end)
     
     return lines, changes
@@ -137,4 +142,4 @@ def _is_resource_block(value: Dict) -> bool:
     """
     if not isinstance(value, dict):
         return False
-    return 'limits' in value or 'requests' in value
+    return any(k in value for k in RESOURCE_LIMIT_KEYS)

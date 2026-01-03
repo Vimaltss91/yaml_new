@@ -8,7 +8,17 @@ This module handles service-level processing operations including:
 """
 
 from typing import List, Dict, Tuple
-from .constants import INDIVIDUAL_RESOURCE_FIELDS
+from .constants import (
+    INDIVIDUAL_RESOURCE_FIELDS,
+    RESOURCES_KEY,
+    ANNOTATIONS_KEY,
+    DEPLOYMENT_KEY,
+    CUSTOM_EXTENSION_KEY,
+    POD_ANNOTATIONS_KEY,
+    SERVICE_INDENT_SIZE,
+    NESTED_INDENT_SIZE,
+    DEEP_NESTED_INDENT_SIZE
+)
 from .block_finder import find_service_block, find_key_block, find_insert_position
 from .annotation_processor import (
     find_annotations_brace,
@@ -43,7 +53,7 @@ def _is_nested_service_config(value):
     """
     if not isinstance(value, dict):
         return False
-    return any(k in value for k in ['resources', 'annotations', 'deployment'])
+    return any(k in value for k in [RESOURCES_KEY, ANNOTATIONS_KEY, DEPLOYMENT_KEY])
 
 
 # ============================================================================
@@ -72,26 +82,26 @@ def _process_nested_service_config(lines, svc_start, svc_end, service_name, key,
         # Nested section exists - process its contents
         
         # Process nested resources
-        if 'resources' in value:
+        if RESOURCES_KEY in value:
             lines, change = _process_resource_block(
-                lines, nested_start, nested_end, 'resources', 
-                value['resources'], service_indent + 2
+                lines, nested_start, nested_end, RESOURCES_KEY, 
+                value[RESOURCES_KEY], service_indent + SERVICE_INDENT_SIZE
             )
             changes.append(f"{service_name}.{key}: {change}")
             svc_start, svc_end = find_service_block(lines, service_name, base_indent)
             nested_start, nested_end = find_key_block(lines, svc_start, svc_end, key, service_indent)
         
         # Process nested annotations
-        if 'annotations' in value:
-            ann_line = find_annotations_brace(lines, nested_start, nested_end, service_indent + 2)
+        if ANNOTATIONS_KEY in value:
+            ann_line = find_annotations_brace(lines, nested_start, nested_end, service_indent + SERVICE_INDENT_SIZE)
             if ann_line >= 0:
-                lines = insert_annotation_values(lines, ann_line, value['annotations'], service_indent + 4)
+                lines = insert_annotation_values(lines, ann_line, value[ANNOTATIONS_KEY], service_indent + NESTED_INDENT_SIZE)
                 changes.append(f"{service_name}.{key}: annotations inserted")
             else:
                 insert_pos = nested_end
                 while insert_pos > nested_start and not lines[insert_pos - 1].strip():
                     insert_pos -= 1
-                new_lines = generate_annotations_block(value['annotations'], service_indent + 2, use_deployment_wrapper=False)
+                new_lines = generate_annotations_block(value[ANNOTATIONS_KEY], service_indent + SERVICE_INDENT_SIZE, use_deployment_wrapper=False)
                 lines = lines[:insert_pos] + new_lines + lines[insert_pos:]
                 changes.append(f"{service_name}.{key}: annotations added")
             svc_start, svc_end = find_service_block(lines, service_name, base_indent)
@@ -99,17 +109,17 @@ def _process_nested_service_config(lines, svc_start, svc_end, service_name, key,
         
         # Process deeply nested structures (like ndbapp.inframonitor)
         for nested_key, nested_value in value.items():
-            if nested_key in ['deployment', 'annotations', 'resources']:
+            if nested_key in [DEPLOYMENT_KEY, ANNOTATIONS_KEY, RESOURCES_KEY]:
                 continue
             
-            if isinstance(nested_value, dict) and 'resources' in nested_value:
-                deep_start, deep_end = find_key_block(lines, nested_start, nested_end, nested_key, service_indent + 2)
+            if isinstance(nested_value, dict) and RESOURCES_KEY in nested_value:
+                deep_start, deep_end = find_key_block(lines, nested_start, nested_end, nested_key, service_indent + SERVICE_INDENT_SIZE)
                 
                 if deep_start >= 0:
-                    deep_res_start, deep_res_end = find_key_block(lines, deep_start, deep_end, 'resources', service_indent + 4)
+                    deep_res_start, deep_res_end = find_key_block(lines, deep_start, deep_end, RESOURCES_KEY, service_indent + NESTED_INDENT_SIZE)
                     if deep_res_start >= 0:
                         lines = lines[:deep_res_start] + generate_resources_block(
-                            nested_value['resources'], service_indent + 4
+                            nested_value[RESOURCES_KEY], service_indent + NESTED_INDENT_SIZE
                         ) + lines[deep_res_end:]
                         changes.append(f"{service_name}.{key}.{nested_key}: resources replaced")
                         svc_start, svc_end = find_service_block(lines, service_name, base_indent)
@@ -117,34 +127,34 @@ def _process_nested_service_config(lines, svc_start, svc_end, service_name, key,
         
         # Process deployment annotations for nested services FIRST
         # This must be done before individual resource fields to avoid insertion conflicts
-        if 'deployment' in value and 'customExtension' in value['deployment']:
-            custom_ext = value['deployment']['customExtension']
-            if 'annotations' in custom_ext:
-                annotations = custom_ext['annotations']
-                deploy_ann = find_deployment_annotations(lines, nested_start, nested_end, service_indent + 2)
+        if DEPLOYMENT_KEY in value and CUSTOM_EXTENSION_KEY in value[DEPLOYMENT_KEY]:
+            custom_ext = value[DEPLOYMENT_KEY][CUSTOM_EXTENSION_KEY]
+            if ANNOTATIONS_KEY in custom_ext:
+                annotations = custom_ext[ANNOTATIONS_KEY]
+                deploy_ann = find_deployment_annotations(lines, nested_start, nested_end, service_indent + SERVICE_INDENT_SIZE)
                 if deploy_ann >= 0:
-                    lines = insert_annotation_values(lines, deploy_ann, annotations, service_indent + 8)
-                    changes.append(f"{service_name}.{key}: deployment.annotations inserted")
+                    lines = insert_annotation_values(lines, deploy_ann, annotations, service_indent + DEEP_NESTED_INDENT_SIZE)
+                    changes.append(f"{service_name}.{key}: {DEPLOYMENT_KEY}.{ANNOTATIONS_KEY} inserted")
                 else:
                     insert_pos = nested_end
                     while insert_pos > nested_start and not lines[insert_pos - 1].strip():
                         insert_pos -= 1
-                    new_lines = generate_annotations_block(annotations, service_indent + 2, use_deployment_wrapper=True)
+                    new_lines = generate_annotations_block(annotations, service_indent + SERVICE_INDENT_SIZE, use_deployment_wrapper=True)
                     lines = lines[:insert_pos] + new_lines + lines[insert_pos:]
-                    changes.append(f"{service_name}.{key}: deployment.annotations added")
+                    changes.append(f"{service_name}.{key}: {DEPLOYMENT_KEY}.{ANNOTATIONS_KEY} added")
                 svc_start, svc_end = find_service_block(lines, service_name, base_indent)
                 nested_start, nested_end = find_key_block(lines, svc_start, svc_end, key, service_indent)
         #Handle individual resource fields SECOND (after deployment annotations)
         if any(field in value for field in INDIVIDUAL_RESOURCE_FIELDS):
             # Check if deployment annotations are flow-style
             deployment_is_flow_style = False
-            if 'deployment' in value and 'customExtension' in value['deployment']:
-                custom_ext = value['deployment']['customExtension']
-                if 'annotations' in custom_ext:
-                    deploy_ann = find_deployment_annotations(lines, nested_start, nested_end, service_indent + 2)
+            if DEPLOYMENT_KEY in value and CUSTOM_EXTENSION_KEY in value[DEPLOYMENT_KEY]:
+                custom_ext = value[DEPLOYMENT_KEY][CUSTOM_EXTENSION_KEY]
+                if ANNOTATIONS_KEY in custom_ext:
+                    deploy_ann = find_deployment_annotations(lines, nested_start, nested_end, service_indent + SERVICE_INDENT_SIZE)
                     if deploy_ann >= 0:
                         ann_line = lines[deploy_ann].strip()
-                        if ann_line.startswith('annotations:') and '{' in ann_line:
+                        if ann_line.startswith(f'{ANNOTATIONS_KEY}:') and '{' in ann_line:
                             deployment_is_flow_style = True
             
             if deployment_is_flow_style:
@@ -177,16 +187,16 @@ def _process_nested_service_config(lines, svc_start, svc_end, service_name, key,
                     if field in value:
                         field_value = value[field]
                         if isinstance(field_value, str):
-                            new_line = f"{' ' * (service_indent + 2)}{field}: '{field_value}'"
+                            new_line = f"{' ' * (service_indent + SERVICE_INDENT_SIZE)}{field}: '{field_value}'"
                         else:
-                            new_line = f"{' ' * (service_indent + 2)}{field}: {field_value}"
+                            new_line = f"{' ' * (service_indent + SERVICE_INDENT_SIZE)}{field}: {field_value}"
                         lines = lines[:insert_pos] + [new_line] + lines[insert_pos:]
                         insert_pos += 1  # Adjust for the line we just inserted
                         changes.append(f"{service_name}.{key}: {field} added")
             else:
                 # Normal processing for non-flow-style
                 lines, field_changes = _process_individual_resource_fields(
-                    lines, nested_start, nested_end, value, service_indent + 2, service_name, key,
+                    lines, nested_start, nested_end, value, service_indent + SERVICE_INDENT_SIZE, service_name, key,
                     svc_start, svc_end
                 )
                 changes.extend(field_changes)
@@ -198,25 +208,25 @@ def _process_nested_service_config(lines, svc_start, svc_end, service_name, key,
         insert_pos = find_insert_position(lines, svc_start, svc_end)
         new_lines = [f"{' ' * service_indent}{key}:"]
         
-        if 'resources' in value:
-            new_lines.extend(generate_resources_block(value['resources'], service_indent + 2))
+        if RESOURCES_KEY in value:
+            new_lines.extend(generate_resources_block(value[RESOURCES_KEY], service_indent + SERVICE_INDENT_SIZE))
         
-        if 'annotations' in value:
-            new_lines.extend(generate_annotations_block(value['annotations'], service_indent + 2, use_deployment_wrapper=False))
+        if ANNOTATIONS_KEY in value:
+            new_lines.extend(generate_annotations_block(value[ANNOTATIONS_KEY], service_indent + SERVICE_INDENT_SIZE, use_deployment_wrapper=False))
         
-        if 'deployment' in value and 'customExtension' in value['deployment']:
-            custom_ext = value['deployment']['customExtension']
-            if 'annotations' in custom_ext:
-                new_lines.extend(generate_annotations_block(custom_ext['annotations'], service_indent + 2, use_deployment_wrapper=True))
+        if DEPLOYMENT_KEY in value and CUSTOM_EXTENSION_KEY in value[DEPLOYMENT_KEY]:
+            custom_ext = value[DEPLOYMENT_KEY][CUSTOM_EXTENSION_KEY]
+            if ANNOTATIONS_KEY in custom_ext:
+                new_lines.extend(generate_annotations_block(custom_ext[ANNOTATIONS_KEY], service_indent + SERVICE_INDENT_SIZE, use_deployment_wrapper=True))
         
         # Add individual resource fields
         for field in INDIVIDUAL_RESOURCE_FIELDS:
             if field in value:
                 field_value = value[field]
                 if isinstance(field_value, str):
-                    new_lines.append(f"{' ' * (service_indent + 2)}{field}: '{field_value}'")
+                    new_lines.append(f"{' ' * (service_indent + SERVICE_INDENT_SIZE)}{field}: '{field_value}'")
                 else:
-                    new_lines.append(f"{' ' * (service_indent + 2)}{field}: {field_value}")
+                    new_lines.append(f"{' ' * (service_indent + SERVICE_INDENT_SIZE)}{field}: {field_value}")
         
         lines = lines[:insert_pos] + new_lines + lines[insert_pos:]
         changes.append(f"{service_name}.{key}: section added")
@@ -242,7 +252,7 @@ def process_service(lines, service_name, config, base_indent=0):
         Tuple of (modified_lines, change_list)
     """
     changes = []
-    service_indent = base_indent + 2
+    service_indent = base_indent + SERVICE_INDENT_SIZE
     
     # Find service block
     svc_start, svc_end = find_service_block(lines, service_name, base_indent)
@@ -250,27 +260,27 @@ def process_service(lines, service_name, config, base_indent=0):
         return lines, [f"{service_name}: NOT FOUND"]
     
     # Process annotations based on style in resources.yaml
-    if 'deployment' in config and 'customExtension' in config['deployment']:
-        custom_ext = config['deployment']['customExtension']
-        if 'annotations' in custom_ext:
+    if DEPLOYMENT_KEY in config and CUSTOM_EXTENSION_KEY in config[DEPLOYMENT_KEY]:
+        custom_ext = config[DEPLOYMENT_KEY][CUSTOM_EXTENSION_KEY]
+        if ANNOTATIONS_KEY in custom_ext:
             lines, change = _process_pcf_annotations(
-                lines, svc_start, svc_end, custom_ext['annotations'], 
+                lines, svc_start, svc_end, custom_ext[ANNOTATIONS_KEY], 
                 service_indent, base_indent, service_name
             )
             changes.append(change)
             svc_start, svc_end = find_service_block(lines, service_name, base_indent)
     
-    elif 'annotations' in config:
+    elif ANNOTATIONS_KEY in config:
         lines, change = _process_direct_annotations(
-            lines, svc_start, svc_end, config['annotations'], 
+            lines, svc_start, svc_end, config[ANNOTATIONS_KEY], 
             service_indent, base_indent, service_name
         )
         changes.append(change)
         svc_start, svc_end = find_service_block(lines, service_name, base_indent)
     
-    elif 'podAnnotations' in config:
+    elif POD_ANNOTATIONS_KEY in config:
         lines, change = _process_pod_annotations(
-            lines, svc_start, svc_end, config['podAnnotations'], 
+            lines, svc_start, svc_end, config[POD_ANNOTATIONS_KEY], 
             service_indent, base_indent, service_name
         )
         changes.append(change)
@@ -279,7 +289,7 @@ def process_service(lines, service_name, config, base_indent=0):
     # Process all other configuration keys
     for key, value in config.items():
         # Skip already-processed annotation keys
-        if key in ['deployment', 'annotations', 'podAnnotations']:
+        if key in [DEPLOYMENT_KEY, ANNOTATIONS_KEY, POD_ANNOTATIONS_KEY]:
             continue
         
         if isinstance(value, dict):
