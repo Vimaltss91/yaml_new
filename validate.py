@@ -161,33 +161,32 @@ def get_nested_value(data: Dict[str, Any], path: str) -> Tuple[bool, Any]:
     return True, value
 
 
+def _check_expected_value(report: ValidationReport, path: str, expected_val: Any, actual_val: Any, check_type: str = 'Value') -> None:
+    """Standardized value checking helper."""
+    if actual_val == expected_val:
+        report.add_pass(path, f"{check_type}: {actual_val}")
+    elif actual_val is None:
+        report.add_fail(path, f"Missing. Expected: {expected_val}")
+    else:
+        report.add_fail(path, f"Expected: {expected_val}, Got: {actual_val}")
+
+def _validate_limit_request_values(config: Dict, resources: Dict, path_prefix: str, report: ValidationReport):
+    """Validate limits and requests values against configuration."""
+    for check_type in ['limits', 'requests']:
+        if check_type in config:
+            for key, expected_val in config[check_type].items():
+                actual_val = resources.get(check_type, {}).get(key)
+                _check_expected_value(report, f"{path_prefix}.{check_type}.{key}", expected_val, actual_val)
+
 def validate_resource_block(service_name: str, resource_key: str, resource_config: Dict, values: Dict, report: ValidationReport):
     """Validate any resource block (resources, grrecoveryresources, InitContainersResources, etc.)."""
     res_path = f"{service_name}.{resource_key}"
     found, resources = get_nested_value(values, res_path)
     
     if found and isinstance(resources, dict):
-        # Validate limits and requests
-        if 'limits' in resource_config:
-            for key, expected_val in resource_config['limits'].items():
-                actual_val = resources.get('limits', {}).get(key)
-                if actual_val == expected_val:
-                    report.add_pass(f"{res_path}.limits.{key}", f"Value: {actual_val}")
-                else:
-                    report.add_fail(f"{res_path}.limits.{key}", 
-                                  f"Expected: {expected_val}, Got: {actual_val}")
-        
-        if 'requests' in resource_config:
-            for key, expected_val in resource_config['requests'].items():
-                actual_val = resources.get('requests', {}).get(key)
-                if actual_val == expected_val:
-                    report.add_pass(f"{res_path}.requests.{key}", f"Value: {actual_val}")
-                else:
-                    report.add_fail(f"{res_path}.requests.{key}",
-                                  f"Expected: {expected_val}, Got: {actual_val}")
+        _validate_limit_request_values(resource_config, resources, res_path, report)
     else:
         report.add_fail(res_path, f"{resource_key} block not found or invalid")
-
 
 def validate_resources(service_name: str, resource_config: Dict, values: Dict, report: ValidationReport):
     """Validate all resource blocks in a service."""
@@ -200,9 +199,6 @@ def validate_resources(service_name: str, resource_config: Dict, values: Dict, r
         if isinstance(value, dict):
             if 'limits' in value or 'requests' in value:
                 validate_resource_block(service_name, key, value, values, report)
-            elif any(k in value for k in INDIVIDUAL_RESOURCE_FIELDS):
-                pass
-
 
 def validate_annotations(service_name: str, annotations: Dict, values: Dict, report: ValidationReport, ann_type="annotations"):
     """Validate annotations."""
@@ -233,9 +229,7 @@ def validate_annotations(service_name: str, annotations: Dict, values: Dict, rep
         elif actual_val is None:
             report.add_fail(f"{found_path}.{key}", f"Missing annotation. Expected: {expected_val}")
         else:
-            report.add_warning(f"{found_path}.{key}", 
-                             f"Expected: {expected_val}, Got: {actual_val}")
-
+            report.add_warning(f"{found_path}.{key}", f"Expected: {expected_val}, Got: {actual_val}")
 
 def validate_nested_structures(service_name: str, config: Dict, values: Dict, report: ValidationReport, parent_path=""):
     """Recursively validate nested structures."""
@@ -251,40 +245,18 @@ def validate_nested_structures(service_name: str, config: Dict, values: Dict, re
                 report.add_fail(nested_path, "Nested structure not found")
                 continue
             
-            individual_fields = INDIVIDUAL_RESOURCE_FIELDS
-            for field in individual_fields:
+            for field in INDIVIDUAL_RESOURCE_FIELDS:
                 if field in value:
                     expected_val = value[field]
                     actual_val = nested_data.get(field) if isinstance(nested_data, dict) else None
-                    if actual_val == expected_val:
-                        report.add_pass(f"{nested_path}.{field}", f"Value: {actual_val}")
-                    elif actual_val is None:
-                        report.add_fail(f"{nested_path}.{field}", f"Missing. Expected: {expected_val}")
-                    else:
-                        report.add_fail(f"{nested_path}.{field}", f"Expected: {expected_val}, Got: {actual_val}")
+                    _check_expected_value(report, f"{nested_path}.{field}", expected_val, actual_val)
             
             if 'resources' in value and isinstance(value['resources'], dict):
                 res_path = f"{nested_path}.resources"
                 found, resources = get_nested_value(values, res_path)
                 
                 if found and isinstance(resources, dict):
-                    res_config = value['resources']
-                    if 'limits' in res_config:
-                        for rkey, expected_val in res_config['limits'].items():
-                            actual_val = resources.get('limits', {}).get(rkey)
-                            if actual_val == expected_val:
-                                report.add_pass(f"{res_path}.limits.{rkey}", f"Value: {actual_val}")
-                            else:
-                                report.add_fail(f"{res_path}.limits.{rkey}",
-                                              f"Expected: {expected_val}, Got: {actual_val}")
-                    if 'requests' in res_config:
-                        for rkey, expected_val in res_config['requests'].items():
-                            actual_val = resources.get('requests', {}).get(rkey)
-                            if actual_val == expected_val:
-                                report.add_pass(f"{res_path}.requests.{rkey}", f"Value: {actual_val}")
-                            else:
-                                report.add_fail(f"{res_path}.requests.{rkey}",
-                                              f"Expected: {expected_val}, Got: {actual_val}")
+                    _validate_limit_request_values(value['resources'], resources, res_path, report)
                 else:
                     report.add_fail(res_path, "Resources block not found in nested structure")
             
