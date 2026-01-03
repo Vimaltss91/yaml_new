@@ -1,23 +1,39 @@
 """
-YAML Resource Merger Package
+YAML Resource Merger Module
 
-A professional package for merging YAML resource definitions into values
-files while preserving comments, formatting, and structure.
+This module contains all the components for merging YAML resource files
+while preserving comments and formatting.
 
-This package provides modular components for:
-- Loading YAML files with duplicate key support (file_ops)
-- Finding blocks within YAML structures (block_finder)
-- Generating YAML content (content_generator)
-- Configuration constants (config)
-
-Example:
-    >>> from merger.file_ops import load_resources_yaml
-    >>> from merger.content_generator import generate_resources_block
-    >>> resources = load_resources_yaml('resources.yaml')
+Components:
+    - constants: Configuration constants and magic values
+    - file_ops: File operations and backup handling
+    - block_finder: Functions for finding blocks in YAML structure
+    - content_generator: Functions for generating YAML content
+    - config: Configuration management
 """
 
-__version__ = "2.0.0"
-__author__ = "YAML Merger Team"
+# Import constants for easy access
+from .constants import (
+    NOT_FOUND,
+    DEFAULT_BASE_INDENT,
+    FILE_ENCODING,
+    COMMENT_PREFIX,
+    DEPLOYMENT_KEY,
+    ANNOTATIONS_KEY,
+    POD_ANNOTATIONS_KEY,
+    RESOURCES_KEY,
+    CUSTOM_EXTENSION_KEY,
+    SKIP_KEYS,
+    INDIVIDUAL_RESOURCE_FIELDS,
+    SERVICE_INDENT_SIZE,
+    NESTED_INDENT_SIZE,
+    DEPLOYMENT_INDENT_SIZE,
+    DEEP_NESTED_INDENT_SIZE,
+    RESOURCE_LIMIT_KEYS
+)
+
+# Module version
+__version__ = '2.0.0'
 
 # Import key functions for easier access
 from .file_ops import load_resources_yaml
@@ -41,6 +57,23 @@ from .block_finder import (
 )
 
 __all__ = [
+    # Constants
+    'NOT_FOUND',
+    'DEFAULT_BASE_INDENT',
+    'FILE_ENCODING',
+    'COMMENT_PREFIX',
+    'DEPLOYMENT_KEY',
+    'ANNOTATIONS_KEY',
+    'POD_ANNOTATIONS_KEY',
+    'RESOURCES_KEY',
+    'CUSTOM_EXTENSION_KEY',
+    'SKIP_KEYS',
+    'INDIVIDUAL_RESOURCE_FIELDS',
+    'SERVICE_INDENT_SIZE',
+    'NESTED_INDENT_SIZE',
+    'DEPLOYMENT_INDENT_SIZE',
+    'DEEP_NESTED_INDENT_SIZE',
+    'RESOURCE_LIMIT_KEYS',
     # File operations
     'load_resources_yaml',
     # Content generation

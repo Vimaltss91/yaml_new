@@ -23,37 +23,21 @@ except ImportError:
     print("Error: PyYAML not found. pip install PyYAML")
     sys.exit(1)
 
+# Import constants from merger module
+from merger.constants import (
+    NOT_FOUND,
+    DEFAULT_BASE_INDENT,
+    FILE_ENCODING,
+    COMMENT_PREFIX,
+    DEPLOYMENT_KEY,
+    ANNOTATIONS_KEY,
+    POD_ANNOTATIONS_KEY,
+    RESOURCES_KEY,
+    CUSTOM_EXTENSION_KEY,
+    SKIP_KEYS,
+    INDIVIDUAL_RESOURCE_FIELDS
+)
 
-# ============================================================================
-# CONSTANTS
-# ============================================================================
-
-NOT_FOUND = -1
-"""Return value when a block or line is not found"""
-
-DEFAULT_BASE_INDENT = 0
-"""Default base indentation level for services"""
-
-FILE_ENCODING = 'utf-8'
-"""Default file encoding for YAML files"""
-
-COMMENT_PREFIX = '#'
-"""Prefix character for YAML comments"""
-
-DEPLOYMENT_KEY = 'deployment'
-ANNOTATIONS_KEY = 'annotations'
-POD_ANNOTATIONS_KEY = 'podAnnotations'
-RESOURCES_KEY = 'resources'
-CUSTOM_EXTENSION_KEY = 'customExtension'
-
-SKIP_KEYS = [DEPLOYMENT_KEY, ANNOTATIONS_KEY, RESOURCES_KEY, 
-             POD_ANNOTATIONS_KEY]
-"""Keys that are handled specially during processing"""
-
-INDIVIDUAL_RESOURCE_FIELDS = [
-    'cpuRequest', 'cpuLimit', 'memoryRequest', 'memoryLimit'
-]
-"""Individual resource field names (nrf-client style configurations)"""
 
 
 
