@@ -69,18 +69,6 @@ def find_deployment_annotations(lines: List[str], start: int, end: int, service_
     
     if deploy_start == NOT_FOUND:
         return NOT_FOUND
-        
-    # Search for annotations within deployment block
-    # Note: Indent is service_indent (base) + DEPLOYMENT_INDENT_SIZE (difference)
-    # Actually wait, deployment is at service_indent + SERVICE_INDENT_SIZE usually? 
-    # No, find_key_block takes expected_indent.
-    # The original code used service_indent for deployment key.
-    
-    # Check original code logic:
-    # deploy_indent = service_indent
-    # if actual_indent == deploy_indent: ...
-    
-    # So yes, deployment key is at service_indent.
     
     return find_annotations_brace(
         lines, deploy_start, deploy_end, 
