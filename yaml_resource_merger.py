@@ -55,6 +55,14 @@ from merger.annotation_processor import (
     _process_pod_annotations
 )
 
+# Import resource processing functions
+from merger.resource_processor import (
+    generate_resources_block,
+    _process_resource_block,
+    _process_individual_resource_fields,
+    _is_resource_block
+)
+
 
 
 
@@ -191,91 +199,10 @@ def find_insert_position(lines, svc_start, svc_end):
     return pos
 
 
+
 # ============================================================================
-# RESOURCE PROCESSING HELPERS
+# NESTED SERVICE CONFIGURATION HELPERS
 # ============================================================================
-
-def generate_resources_block(resources_dict, indent=2, key_name='resources'):
-    """Generate resources block."""
-    lines = []
-    lines.append(' ' * indent + f'{key_name}:')
-    
-    yaml_str = yaml.dump(resources_dict, default_flow_style=False, allow_unicode=True, sort_keys=False)
-    for line in yaml_str.split('\n'):
-        if line:
-            lines.append(' ' * (indent + 2) + line)
-    
-    return lines
-
-
-def _process_resource_block(lines, svc_start, svc_end, key, resources, indent):
-    """Process a resource block (resources, initSidecarResources, etc.).
-    
-    Args:
-        lines: List of file lines
-        svc_start, svc_end: Service block boundaries
-        key: Key name (e.g., 'resources', 'initSidecarResources')
-        resources: Dictionary of resource values
-        indent: Indentation level
-        
-    Returns:
-        Tuple of (modified_lines, change_message)
-    """
-    res_start, res_end = find_key_block(lines, svc_start, svc_end, key, indent)
-    
-    if res_start >= 0:
-        lines = lines[:res_start] + generate_resources_block(resources, indent, key) + lines[res_end:]
-        return lines, f"{key} replaced"
-    else:
-        insert_pos = find_insert_position(lines, svc_start, svc_end)
-        lines = lines[:insert_pos] + generate_resources_block(resources, indent, key) + lines[insert_pos:]
-        return lines, f"{key} added"
-
-
-def _process_individual_resource_fields(lines, nested_start, nested_end, field_dict, indent, service_name, key):
-    """Process individual resource fields (cpuRequest, cpuLimit, memoryRequest, memoryLimit).
-    
-    Args:
-        lines: List of file lines
-        nested_start, nested_end: Nested block boundaries
-        field_dict: Dictionary containing field values
-        indent: Indentation level
-        service_name: Name of the service
-        key: Key name of the nested section
-        
-    Returns:
-        Tuple of (modified_lines, change_list)
-    """
-    changes = []
-    for field in INDIVIDUAL_RESOURCE_FIELDS:
-        if field in field_dict:
-            field_start, field_end = find_key_block(lines, nested_start, nested_end, field, indent)
-            field_value = field_dict[field]
-            
-            if isinstance(field_value, str):
-                new_line = f"{' ' * indent}{field}: '{field_value}'"
-            else:
-                new_line = f"{' ' * indent}{field}: {field_value}"
-            
-            if field_start >= 0:
-                # Replace existing field
-                lines = lines[:field_start] + [new_line] + lines[field_end:]
-                changes.append(f"{service_name}.{key}: {field} replaced")
-            else:
-                # Add new field at the end of the nested section
-                insert_pos = nested_end
-                while insert_pos > nested_start and not lines[insert_pos - 1].strip():
-                    insert_pos -= 1
-                lines = lines[:insert_pos] + [new_line] + lines[insert_pos:]
-                changes.append(f"{service_name}.{key}: {field} added")
-            
-            # Refresh boundaries after each modification
-            nested_start, nested_end = find_key_block(
-                lines, 0, len(lines), key, indent - 2
-            ) if nested_start >= 0 else (nested_start, nested_end)
-    
-    return lines, changes
-
 
 def _is_nested_service_config(value):
     """Check if a value dict represents a nested service configuration.
@@ -289,20 +216,6 @@ def _is_nested_service_config(value):
     if not isinstance(value, dict):
         return False
     return any(k in value for k in ['resources', 'annotations', 'deployment'])
-
-
-def _is_resource_block(value):
-    """Check if a value dict represents a resource block.
-    
-    Args:
-        value: Dictionary to check
-        
-    Returns:
-        Boolean indicating if this is a resource block
-    """
-    if not isinstance(value, dict):
-        return False
-    return 'limits' in value or 'requests' in value
 
 
 def _process_nested_service_config(lines, svc_start, svc_end, service_name, key, value, service_indent, base_indent):
@@ -370,32 +283,41 @@ def _process_nested_service_config(lines, svc_start, svc_end, service_name, key,
                         svc_start, svc_end = find_service_block(lines, service_name, base_indent)
                         nested_start, nested_end = find_key_block(lines, svc_start, svc_end, key, service_indent)
         
+        # Handle individual resource fields FIRST (before deployment annotations)
+        # This ensures they're added to the nested section before any flow-style
+        # annotation blocks are created, avoiding insertion conflicts.
+        if any(field in value for field in INDIVIDUAL_RESOURCE_FIELDS):
+            lines, field_changes = _process_individual_resource_fields(
+                lines, nested_start, nested_end, value, service_indent + 2, service_name, key,
+                svc_start, svc_end
+            )
+            changes.extend(field_changes)
+            # DO NOT refresh boundaries here - we want deployment annotations to use
+            # the SAME nested_end so they're inserted after all individual fields
+        
         # Process deployment annotations for nested services
+        # CRITICAL: Use the ORIGINAL nested_start/nested_end from before individual fields
+        # were added, then refresh AFTER deployment annotations are done
         if 'deployment' in value and 'customExtension' in value['deployment']:
             custom_ext = value['deployment']['customExtension']
             if 'annotations' in custom_ext:
                 annotations = custom_ext['annotations']
+                # Refresh boundaries NOW to account for individual fields that were just added
+                svc_start, svc_end = find_service_block(lines, service_name, base_indent)
+                nested_start, nested_end = find_key_block(lines, svc_start, svc_end, key, service_indent)
+                
                 deploy_ann = find_deployment_annotations(lines, nested_start, nested_end, service_indent + 2)
                 if deploy_ann >= 0:
                     lines = insert_annotation_values(lines, deploy_ann, annotations, service_indent + 8)
                     changes.append(f"{service_name}.{key}: deployment.annotations inserted")
                 else:
+                    # Insert at nested_end WITHOUT skipping backwards
                     insert_pos = nested_end
-                    while insert_pos > nested_start and not lines[insert_pos - 1].strip():
-                        insert_pos -= 1
                     new_lines = generate_annotations_block(annotations, service_indent + 2, use_deployment_wrapper=True)
                     lines = lines[:insert_pos] + new_lines + lines[insert_pos:]
                     changes.append(f"{service_name}.{key}: deployment.annotations added")
                 svc_start, svc_end = find_service_block(lines, service_name, base_indent)
                 nested_start, nested_end = find_key_block(lines, svc_start, svc_end, key, service_indent)
-        
-        # Handle individual resource fields
-        if any(field in value for field in INDIVIDUAL_RESOURCE_FIELDS):
-            lines, field_changes = _process_individual_resource_fields(
-                lines, nested_start, nested_end, value, service_indent + 2, service_name, key
-            )
-            changes.extend(field_changes)
-            svc_start, svc_end = find_service_block(lines, service_name, base_indent)
     
     else:
         # Nested section doesn't exist - create it
