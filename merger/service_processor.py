@@ -68,6 +68,27 @@ def _refresh_nested_indices(lines, service_name, key, base_indent, service_inden
     nested_start, nested_end = find_key_block(lines, svc_start, svc_end, key, service_indent)
     return svc_start, svc_end, nested_start, nested_end
 
+def _generate_field_line(field, value, indent):
+    """Generate a formatted key-value line for a resource field."""
+    val_str = f"'{value}'" if isinstance(value, str) else str(value)
+    return f"{' ' * indent}{field}: {val_str}"
+
+def _inject_or_append_annotations(lines, start, end, annotations, service_indent, insert_indent, use_deployment_wrapper):
+    """Helper to inject or append annotations block."""
+    if use_deployment_wrapper:
+        ann_line = find_deployment_annotations(lines, start, end, service_indent)
+    else:
+        ann_line = find_brace_block(lines, start, end, service_indent, key=ANNOTATIONS_KEY)
+    
+    if ann_line >= 0:
+        lines = insert_annotation_values(lines, ann_line, annotations, insert_indent)
+        return lines, "inserted"
+    else:
+        insert_pos = find_insert_position(lines, start, end)
+        new_lines = generate_annotations_block(annotations, service_indent, use_deployment_wrapper=use_deployment_wrapper)
+        lines = lines[:insert_pos] + new_lines + lines[insert_pos:]
+        return lines, "added"
+
 def _process_nested_resources(lines, nested_start, nested_end, value, service_indent):
     """Handle resources block within a nested service."""
     if RESOURCES_KEY in value:
@@ -82,18 +103,16 @@ def _process_nested_annotations(lines, nested_start, nested_end, value, service_
     if ANNOTATIONS_KEY not in value:
         return lines, None
 
-    ann_line = find_brace_block(lines, nested_start, nested_end, service_indent + SERVICE_INDENT_SIZE, key=ANNOTATIONS_KEY)
-    if ann_line >= 0:
-        lines = insert_annotation_values(lines, ann_line, value[ANNOTATIONS_KEY], service_indent + NESTED_INDENT_SIZE)
-        return lines, "annotations inserted"
-    else:
-        insert_pos = find_insert_position(lines, nested_start, nested_end)
-        new_lines = generate_annotations_block(value[ANNOTATIONS_KEY], service_indent + SERVICE_INDENT_SIZE, use_deployment_wrapper=False)
-        lines = lines[:insert_pos] + new_lines + lines[insert_pos:]
-        return lines, "annotations added"
+    lines, action = _inject_or_append_annotations(
+        lines, nested_start, nested_end, value[ANNOTATIONS_KEY],
+        service_indent + SERVICE_INDENT_SIZE,
+        service_indent + NESTED_INDENT_SIZE,
+        use_deployment_wrapper=False
+    )
+    return lines, f"annotations {action}"
 
 def _process_deep_nested_items(lines, svc_start, svc_end, nested_start, nested_end, 
-                              service_name, key, value, service_indent, base_indent):
+                               service_name, key, value, service_indent, base_indent):
     """Handle deeply nested structures (e.g. inframonitor)."""
     changes = []
     current_lines = lines
@@ -103,7 +122,7 @@ def _process_deep_nested_items(lines, svc_start, svc_end, nested_start, nested_e
             continue
         
         if RESOURCES_KEY in nested_value:
-            # Refresh indices before processing each deep item to ensure safety
+            # Refresh indices before processing each deep item
             svc_start, svc_end, nested_start, nested_end = _refresh_nested_indices(
                 current_lines, service_name, key, base_indent, service_indent
             )
@@ -125,17 +144,13 @@ def _process_deployment_annotations(lines, nested_start, nested_end, value, serv
     if DEPLOYMENT_KEY in value and CUSTOM_EXTENSION_KEY in value[DEPLOYMENT_KEY]:
         custom_ext = value[DEPLOYMENT_KEY][CUSTOM_EXTENSION_KEY]
         if ANNOTATIONS_KEY in custom_ext:
-            annotations = custom_ext[ANNOTATIONS_KEY]
-            deploy_ann = find_deployment_annotations(lines, nested_start, nested_end, service_indent + SERVICE_INDENT_SIZE)
-            
-            if deploy_ann >= 0:
-                lines = insert_annotation_values(lines, deploy_ann, annotations, service_indent + DEEP_NESTED_INDENT_SIZE)
-                return lines, f"{DEPLOYMENT_KEY}.{ANNOTATIONS_KEY} inserted"
-            else:
-                insert_pos = find_insert_position(lines, nested_start, nested_end)
-                new_lines = generate_annotations_block(annotations, service_indent + SERVICE_INDENT_SIZE, use_deployment_wrapper=True)
-                lines = lines[:insert_pos] + new_lines + lines[insert_pos:]
-                return lines, f"{DEPLOYMENT_KEY}.{ANNOTATIONS_KEY} added"
+            lines, action = _inject_or_append_annotations(
+                lines, nested_start, nested_end, custom_ext[ANNOTATIONS_KEY],
+                service_indent + SERVICE_INDENT_SIZE,
+                service_indent + DEEP_NESTED_INDENT_SIZE,
+                use_deployment_wrapper=True
+            )
+            return lines, f"{DEPLOYMENT_KEY}.{ANNOTATIONS_KEY} {action}"
     return lines, None
 
 def _process_individual_fields(lines, nested_start, nested_end, value, service_indent, service_name, key, svc_end):
@@ -171,9 +186,7 @@ def _process_individual_fields(lines, nested_start, nested_end, value, service_i
         
         for field in INDIVIDUAL_RESOURCE_FIELDS:
             if field in value:
-                field_val = value[field]
-                val_str = f"'{field_val}'" if isinstance(field_val, str) else str(field_val)
-                new_line = f"{' ' * (service_indent + SERVICE_INDENT_SIZE)}{field}: {val_str}"
+                new_line = _generate_field_line(field, value[field], service_indent + SERVICE_INDENT_SIZE)
                 lines.insert(insert_pos, new_line)
                 insert_pos += 1
                 changes.append(f"{service_name}.{key}: {field} added")
@@ -202,8 +215,7 @@ def _create_nested_section(lines, svc_start, svc_end, service_name, key, value, 
     
     for field in INDIVIDUAL_RESOURCE_FIELDS:
         if field in value:
-            val_str = f"'{value[field]}'" if isinstance(value[field], str) else str(value[field])
-            new_lines.append(f"{' ' * (service_indent + SERVICE_INDENT_SIZE)}{field}: {val_str}")
+            new_lines.append(_generate_field_line(field, value[field], service_indent + SERVICE_INDENT_SIZE))
     
     lines = lines[:insert_pos] + new_lines + lines[insert_pos:]
     return lines, [f"{service_name}.{key}: section added"]
