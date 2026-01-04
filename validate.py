@@ -31,6 +31,8 @@ from merger import (
     CUSTOM_EXTENSION_KEY,
     FILE_ENCODING,
     INDIVIDUAL_RESOURCE_FIELDS,
+    RESOURCES_KEY,
+    SKIP_KEYS,
     setup_logging,
     get_logger
 )
@@ -40,6 +42,26 @@ logger = None  # Will be initialized in main
 # ============================================================================
 # VALIDATION CHECK GENERATION (formerly in validation_checks.py)
 # ============================================================================
+
+def _build_nested_path_components(service_name: str, parent_path: str, key: str) -> Tuple[str, List]:
+    """
+    Helper function to build nested path components consistently.
+    Follows DRY principle by centralizing path-building logic.
+    
+    Args:
+        service_name: Top-level service name
+        parent_path: Parent path string (may be empty)
+        key: Current key to append
+    
+    Returns:
+        Tuple of (nested_path_str, path_components_list)
+    """
+    nested_path = f"{parent_path}.{key}" if parent_path else f"{service_name}.{key}"
+    path_components = [service_name]
+    if parent_path and '.' in parent_path:
+        path_components.extend(parent_path.split('.')[1:])
+    path_components.append(key)
+    return nested_path, path_components
 
 def get_all_leaf_paths(data, prefix=[]):
     """Recursively get all leaf paths and values from a nested structure."""
@@ -61,19 +83,22 @@ def extract_nested_structure_checks(service_name, config, parent_path=""):
     """
     checks = []
     
+    # Skip keys that are handled separately at the top level
+    skip_keys = list(SKIP_KEYS)  # Use constants
+    
     for key, value in config.items():
-        # Skip these special keys at the TOP level - they're handled separately
-        if key in [DEPLOYMENT_KEY, ANNOTATIONS_KEY, POD_ANNOTATIONS_KEY, 'resources'] and not parent_path:
+        # Skip special keys at the TOP level only
+        if key in skip_keys and not parent_path:
             continue
         
         if isinstance(value, dict):
-            nested_path = f"{parent_path}.{key}" if parent_path else f"{service_name}.{key}"
+            nested_path, path_base = _build_nested_path_components(service_name, parent_path, key)
             
             # Extract individual resource fields (cpuRequest, cpuLimit, etc.) from this nested structure
             for field in INDIVIDUAL_RESOURCE_FIELDS:
                 if field in value and not isinstance(value[field], dict):
                     field_path_str = f"{nested_path}.{field}"
-                    field_full_path = [service_name] + (parent_path.split('.')[1:] if parent_path and '.' in parent_path else []) + [key, field]
+                    field_full_path = path_base + [field]  # Use pre-built path components (DRY)
                     checks.append((field_path_str, field_full_path, value[field], 'nested_resource_field'))
             
             # Extract annotations from THIS nested structure's deployment
@@ -82,14 +107,14 @@ def extract_nested_structure_checks(service_name, config, parent_path=""):
                 if CUSTOM_EXTENSION_KEY in deploy and ANNOTATIONS_KEY in deploy[CUSTOM_EXTENSION_KEY]:
                     for ann_key, ann_value in deploy[CUSTOM_EXTENSION_KEY][ANNOTATIONS_KEY].items():
                         ann_path_str = f"{nested_path}.{DEPLOYMENT_KEY}.{CUSTOM_EXTENSION_KEY}.{ANNOTATIONS_KEY}.{ann_key}"
-                        ann_full_path = [service_name] + (parent_path.split('.')[1:] if parent_path and '.' in parent_path else []) + [key, DEPLOYMENT_KEY, CUSTOM_EXTENSION_KEY, ANNOTATIONS_KEY, ann_key]
+                        ann_full_path = path_base + [DEPLOYMENT_KEY, CUSTOM_EXTENSION_KEY, ANNOTATIONS_KEY, ann_key]  # Use pre-built path (DRY)
                         checks.append((ann_path_str, ann_full_path, ann_value, 'nested_annotation'))
             
-            # If this nested dict has a 'resources' block, extract its leaf values
-            if 'resources' in value and isinstance(value['resources'], dict):
-                for path, leaf_value in get_all_leaf_paths(value['resources']):
-                    full_path = [service_name] + (parent_path.split('.')[1:] if parent_path and '.' in parent_path else []) + [key, 'resources'] + path
-                    path_str = f"{nested_path}.resources.{'.'.join(str(p) for p in path)}"
+            # If this nested dict has a resources block, extract its leaf values
+            if RESOURCES_KEY in value and isinstance(value[RESOURCES_KEY], dict):  # Use constant
+                for path, leaf_value in get_all_leaf_paths(value[RESOURCES_KEY]):
+                    full_path = path_base + [RESOURCES_KEY] + path  # Use pre-built path (DRY)
+                    path_str = f"{nested_path}.{RESOURCES_KEY}.{'.'.join(str(p) for p in path)}"
                     checks.append((path_str, full_path, leaf_value, 'nested_resource'))
             
             # Recurse into this nested structure
@@ -121,7 +146,12 @@ def generate_validation_checks(resources_file: str) -> List[Tuple[str, List, Any
             path_str = '.'.join(str(p) for p in full_path)
             
             # Skip annotation paths - handled by specialized validators
-            skip_patterns = ['deployment.customExtension.annotations', 'deployment.annotations', 'podAnnotations']
+            # Build skip patterns from constants
+            skip_patterns = [
+                f"{DEPLOYMENT_KEY}.{CUSTOM_EXTENSION_KEY}.{ANNOTATIONS_KEY}",
+                f"{DEPLOYMENT_KEY}.{ANNOTATIONS_KEY}",
+                POD_ANNOTATIONS_KEY
+            ]
             if any(pattern in path_str for pattern in skip_patterns):
                 continue
             
@@ -130,8 +160,8 @@ def generate_validation_checks(resources_file: str) -> List[Tuple[str, List, Any
             # This prevents duplicate test generation
             if len(path) >= 2 and path[-1] in INDIVIDUAL_RESOURCE_FIELDS:
                 # Check if this is a nested structure (not a top-level service resource)
-                # By checking if the parent isn't 'resources'
-                if len(path) >= 2 and path[-2] != 'resources':
+                # By checking if the parent isn't RESOURCES_KEY
+                if len(path) >= 2 and path[-2] != RESOURCES_KEY:  # Use constant
                     continue
             
             checks.append((path_str, full_path, value, 'recursive'))
@@ -304,6 +334,32 @@ def _check_expected_value(report: ValidationReport, path: str, expected_val: Any
     else:
         report.add_fail(path, f"Expected: {expected_val}, Got: {actual_val}")
 
+
+def _validate_annotation_item(report: ValidationReport, annotation_path: str, annotation_key: str, 
+                              expected_val: Any, actual_val: Any) -> None:
+    """
+    Shared helper to validate a single annotation key-value pair.
+    Eliminates repeated annotation validation logic (DRY principle).
+    """
+    full_path = f"{annotation_path}.{annotation_key}"
+    if actual_val == expected_val:
+        report.add_pass(full_path, f"Value: {actual_val}")
+    elif actual_val is None:
+        report.add_fail(full_path, f"Missing. Expected: {expected_val}")
+    else:
+        report.add_warning(full_path, f"Expected: {expected_val}, Got: {actual_val}")
+
+
+def _validate_annotations_dict(report: ValidationReport, annotation_path: str, 
+                               expected_annotations: Dict, actual_annotations: Dict) -> None:
+    """
+    Shared helper to validate all annotations in a dictionary.
+    Used by validate_annotations, validate_nested_structures, and validate_array_podannotations.
+    """
+    for ann_key, expected_val in expected_annotations.items():
+        actual_val = actual_annotations.get(ann_key)
+        _validate_annotation_item(report, annotation_path, ann_key, expected_val, actual_val)
+
 def _validate_limit_request_values(config: Dict, resources: Dict, path_prefix: str, report: ValidationReport):
     """Validate limits, requests, and target values against configuration."""
     for check_type in ['limits', 'requests']:
@@ -362,19 +418,16 @@ def validate_annotations(service_name: str, annotations: Dict, values: Dict, rep
         report.add_fail(f"{service_name}.{ann_type}", f"{ann_type.capitalize()} block not found")
         return
     
-    for key, expected_val in annotations.items():
-        actual_val = found_annotations.get(key)
-        if actual_val == expected_val:
-            report.add_pass(f"{found_path}.{key}", f"Value: {actual_val}")
-        elif actual_val is None:
-            report.add_fail(f"{found_path}.{key}", f"Missing annotation. Expected: {expected_val}")
-        else:
-            report.add_warning(f"{found_path}.{key}", f"Expected: {expected_val}, Got: {actual_val}")
+    # Use shared helper function (DRY)
+    _validate_annotations_dict(report, found_path, annotations, found_annotations)
 
 def validate_nested_structures(service_name: str, config: Dict, values: Dict, report: ValidationReport, parent_path=""):
     """Recursively validate nested structures."""
+    # Use constant for skip keys (DRY)
+    skip_keys = list(SKIP_KEYS)
+    
     for key, value in config.items():
-        if key in [DEPLOYMENT_KEY, ANNOTATIONS_KEY, POD_ANNOTATIONS_KEY, 'resources']:
+        if key in skip_keys:
             continue
         
         if isinstance(value, dict):
@@ -391,12 +444,13 @@ def validate_nested_structures(service_name: str, config: Dict, values: Dict, re
                     actual_val = nested_data.get(field) if isinstance(nested_data, dict) else None
                     _check_expected_value(report, f"{nested_path}.{field}", expected_val, actual_val)
             
-            if 'resources' in value and isinstance(value['resources'], dict):
-                res_path = f"{nested_path}.resources"
+            # Validate resources block if present (use constant)
+            if RESOURCES_KEY in value and isinstance(value[RESOURCES_KEY], dict):
+                res_path = f"{nested_path}.{RESOURCES_KEY}"
                 found, resources = get_nested_value(values, res_path)
                 
                 if found and isinstance(resources, dict):
-                    _validate_limit_request_values(value['resources'], resources, res_path, report)
+                    _validate_limit_request_values(value[RESOURCES_KEY], resources, res_path, report)
                 else:
                     report.add_fail(res_path, "Resources block not found in nested structure")
             
@@ -404,20 +458,15 @@ def validate_nested_structures(service_name: str, config: Dict, values: Dict, re
                 validate_annotations(nested_path.split('.')[0], value[ANNOTATIONS_KEY], 
                                    values, report, f"{'.'.join(nested_path.split('.')[1:])}.{ANNOTATIONS_KEY}")
             
+            # Validate deployment annotations (use shared helper - DRY)
             if DEPLOYMENT_KEY in value:
                 deploy = value[DEPLOYMENT_KEY]
                 if CUSTOM_EXTENSION_KEY in deploy and ANNOTATIONS_KEY in deploy[CUSTOM_EXTENSION_KEY]:
                     ann_path = f"{nested_path}.{DEPLOYMENT_KEY}.{CUSTOM_EXTENSION_KEY}.{ANNOTATIONS_KEY}"
                     found_ann, ann_data = get_nested_value(values, ann_path)
                     if found_ann and isinstance(ann_data, dict):
-                        for ann_key, expected_val in deploy[CUSTOM_EXTENSION_KEY][ANNOTATIONS_KEY].items():
-                            actual_val = ann_data.get(ann_key)
-                            if actual_val == expected_val:
-                                report.add_pass(f"{ann_path}.{ann_key}", f"Value: {actual_val}")
-                            elif actual_val is None:
-                                report.add_fail(f"{ann_path}.{ann_key}", f"Missing. Expected: {expected_val}")
-                            else:
-                                report.add_warning(f"{ann_path}.{ann_key}", f"Expected: {expected_val}, Got: {actual_val}")
+                        _validate_annotations_dict(report, ann_path, 
+                                                  deploy[CUSTOM_EXTENSION_KEY][ANNOTATIONS_KEY], ann_data)
             
             validate_nested_structures(service_name, value, values, report, nested_path)
 
@@ -451,16 +500,10 @@ def validate_array_podannotations(service_name: str, array_key: str, items: List
                 report.add_fail(f"{item_path}.{POD_ANNOTATIONS_KEY}", f"{POD_ANNOTATIONS_KEY} block missing")
                 continue
             
-            for ann_key, expected_val in item[POD_ANNOTATIONS_KEY].items():
-                actual_val = values_item[POD_ANNOTATIONS_KEY].get(ann_key)
-                if actual_val == expected_val:
-                    report.add_pass(f"{item_path}.{POD_ANNOTATIONS_KEY}.{ann_key}", f"Value: {actual_val}")
-                elif actual_val is None:
-                    report.add_fail(f"{item_path}.{POD_ANNOTATIONS_KEY}.{ann_key}", 
-                                  f"Missing. Expected: {expected_val}")
-                else:
-                    report.add_warning(f"{item_path}.{POD_ANNOTATIONS_KEY}.{ann_key}",
-                                     f"Expected: {expected_val}, Got: {actual_val}")
+            # Use shared helper function (DRY)
+            ann_path = f"{item_path}.{POD_ANNOTATIONS_KEY}"
+            _validate_annotations_dict(report, ann_path, 
+                                      item[POD_ANNOTATIONS_KEY], values_item[POD_ANNOTATIONS_KEY])
 
 
 from merger import get_logger

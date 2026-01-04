@@ -22,7 +22,9 @@ from .constants import (
     ANNOTATIONS_KEY,
     POD_ANNOTATIONS_KEY,
     CUSTOM_EXTENSION_KEY,
-    INDIVIDUAL_RESOURCE_FIELDS
+    INDIVIDUAL_RESOURCE_FIELDS,
+    RESOURCES_KEY,
+    SKIP_KEYS
 )
 
 # Module version
@@ -48,6 +50,8 @@ __all__ = [
     'POD_ANNOTATIONS_KEY',
     'CUSTOM_EXTENSION_KEY',
     'INDIVIDUAL_RESOURCE_FIELDS',
+    'RESOURCES_KEY',
+    'SKIP_KEYS',
     # File operations
     'load_resources_yaml',
     'create_backup',
