@@ -14,9 +14,9 @@ def project_paths():
     """
     base_dir = Path(__file__).parent.parent
     return {
-        "resources": str(base_dir / "yaml/occnp_vzw_ws16_pcf_resources.yaml"),
-        "values": str(base_dir / "yaml/occnp_custom_values_pcf.yaml"),
-        "output": str(base_dir / "yaml/occnp_custom_yaml_merger-phase2.yaml"),
+        "resources": str(base_dir / "yaml/{NP}_{V}_ws16_pcf_resources.yaml"),
+        "values": str(base_dir / "yaml/{NP}_custom_values_pcf.yaml"),
+        "output": str(base_dir / "yaml/{NP}_custom_yaml_merger-phase2.yaml"),
         "schema": str(base_dir / "values_schema.json")
     }
 
