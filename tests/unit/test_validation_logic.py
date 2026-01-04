@@ -1,5 +1,5 @@
 import pytest
-from validate import validate_merge, validate_schema
+from validation import validate_merge, validate_schema
 
 def test_missing_file_detection():
     """Verify validation handles missing files gracefully."""

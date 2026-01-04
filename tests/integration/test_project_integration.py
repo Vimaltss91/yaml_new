@@ -1,12 +1,12 @@
 import pytest
 from pathlib import Path
-from validate import validate_merge, validate_schema
+from validation import validate_merge, validate_schema
 
 def test_imports():
     """Verify strictly that modules can be imported."""
     try:
         import merger
-        import validate
+        import validation
     except ImportError as e:
         pytest.fail(f"Failed to import required modules: {e}")
 

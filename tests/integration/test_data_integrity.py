@@ -6,7 +6,7 @@ import sys
 # Add project root to path for imports
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
-from validate import generate_validation_checks
+from validation import generate_validation_checks
 
 # Configuration: List of (Resources File, Output File) pairs to test
 TEST_SCENARIOS = [
@@ -14,6 +14,10 @@ TEST_SCENARIOS = [
         "resources": "yaml/occnp_vzw_ws16_pcf_resources.yaml", 
         "output": "yaml/occnp_custom_yaml_merger-phase2.yaml"
     },
+    # {
+    #     "resources": "yaml/occndbtier_vzw_ws16_resources.yaml", 
+    #     "output": "yaml/occndbtier_custom_values-Mode-C-merge-phase2.yaml"
+    # }
 ]
 
 def get_resource_parameters():

@@ -25,7 +25,7 @@ from typing import List
 
 # Import the merger and validator modules
 import yaml_resource_merger
-import validate
+from validation import cli as validation_cli
 
 
 def merge_only(args: argparse.Namespace) -> int:
@@ -92,16 +92,16 @@ def merge_and_validate(args: argparse.Namespace) -> int:
     
     # Step 2: Validate
     sys.argv = [
-        'validate.py',
-        args.resources,
-        args.values
+        'cli.py',
+        '-r', args.resources,
+        '-v', args.values
     ]
     
     try:
-        validate.main()
+        validation_cli.main()
         return 0
     except SystemExit as e:
-        # validate.main() calls sys.exit, catch it and return the code
+        # validation_cli.main() calls sys.exit, catch it and return the code
         return e.code if e.code is not None else 1
     except Exception as e:
         print(f"\nError during validation: {e}")

@@ -23,7 +23,7 @@ from merger import (
     setup_logging,
     MergerError
 )
-from validate import validate_merge
+from validation import validate_merge
 
 def main():
     parser = argparse.ArgumentParser(
