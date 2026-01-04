@@ -189,17 +189,53 @@ def validate_resource_block(service_name: str, resource_key: str, resource_confi
     else:
         report.add_fail(res_path, f"{resource_key} block not found or invalid")
 
+def get_all_leaf_paths(data, prefix=[]):
+    """Recursively get all leaf paths and values from a nested structure."""
+    if isinstance(data, dict):
+        for key, value in data.items():
+            yield from get_all_leaf_paths(value, prefix + [key])
+    elif isinstance(data, list):
+        for idx, item in enumerate(data):
+            yield from get_all_leaf_paths(item, prefix + [idx])
+    else:
+        # Leaf value
+        yield (prefix, data)
+
+
 def validate_resources(service_name: str, resource_config: Dict, values: Dict, report: ValidationReport):
-    """Validate all resource blocks in a service."""
+    """Validate all values in a service configuration."""
     found, service_data = get_nested_value(values, service_name)
     if not found:
         report.add_fail(f"{service_name}", "Service not found in values.yaml")
         return
     
-    for key, value in resource_config.items():
-        if isinstance(value, dict):
-            if 'limits' in value or 'requests' in value:
-                validate_resource_block(service_name, key, value, values, report)
+    # Get all leaf paths from resource config
+    for path, expected_value in get_all_leaf_paths(resource_config):
+        # Build full path for lookup in values
+        full_path = [service_name] + path
+        path_str = '.'.join(str(p) for p in full_path)
+        
+        # Skip annotation paths - these are handled by specialized validate_annotations() functions
+        # that know how to find annotations at their restructured paths in the merged output
+        skip_patterns = ['deployment.customExtension.annotations', 'deployment.annotations', 'podAnnotations']
+        if any(pattern in path_str for pattern in skip_patterns):
+            continue
+        
+        # Get value from merged output
+        found, actual_value = get_nested_value(values, path_str)
+        
+        if not found:
+            report.add_fail(path_str, f"Path not found in values.yaml")
+            continue
+        
+        # Compare values
+        if str(actual_value) != str(expected_value):
+            report.add_fail(
+                path_str, 
+                f"Expected '{expected_value}', found '{actual_value}'"
+            )
+        else:
+            report.add_pass(path_str, f"Value matches: {expected_value}")
 
 def validate_annotations(service_name: str, annotations: Dict, values: Dict, report: ValidationReport, ann_type="annotations"):
     """Validate annotations."""
@@ -246,11 +282,10 @@ def validate_nested_structures(service_name: str, config: Dict, values: Dict, re
                 report.add_fail(nested_path, "Nested structure not found")
                 continue
             
-            for field in INDIVIDUAL_RESOURCE_FIELDS:
-                if field in value:
-                    expected_val = value[field]
-                    actual_val = nested_data.get(field) if isinstance(nested_data, dict) else None
-                    _check_expected_value(report, f"{nested_path}.{field}", expected_val, actual_val)
+            # NOTE: INDIVIDUAL_RESOURCE_FIELDS (cpuRequest, cpuLimit, memoryRequest, memoryLimit)
+            # are already validated by validate_resources() via get_all_leaf_paths().
+            # We skip them here to avoid duplicate validation.
+            # Lines 285-289 have been removed to prevent duplicate checks.
             
             if 'resources' in value and isinstance(value['resources'], dict):
                 res_path = f"{nested_path}.resources"
@@ -382,6 +417,7 @@ def validate_merge(resources_file: str, values_file: str, verbose: bool = False,
         
         validate_resources(service_name, service_config, values, report)
         
+        # Additional specialized validation for annotations that get restructured during merge
         if ANNOTATIONS_KEY in service_config:
             validate_annotations(service_name, service_config[ANNOTATIONS_KEY], values, report)
         

@@ -61,3 +61,16 @@ def test_schema_fail_on_invalid_structure(tmp_path, project_paths):
     
     # We use the schema path from the fixture, avoiding hardcoding
     assert validate_schema(str(d), project_paths['schema']) is False
+
+def test_ephemeral_storage_keys(tmp_path, project_paths):
+    """Verify that BOTH camelCase and kebab-case are accepted for ephemeral-storage."""
+    # 1. Test camelCase (ephemeralStorage)
+    d1 = tmp_path / "valid_camel.yaml"
+    d1.write_text("my-service:\n  resources:\n    limits:\n      ephemeralStorage: 1Gi\n")
+    assert validate_schema(str(d1), project_paths['schema']) is True
+
+    # 2. Test kebab-case (ephemeral-storage)
+    d2 = tmp_path / "valid_kebab.yaml"
+    d2.write_text("my-service:\n  resources:\n    limits:\n      ephemeral-storage: 1Gi\n")
+    assert validate_schema(str(d2), project_paths['schema']) is True
+
