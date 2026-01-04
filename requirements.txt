@@ -3,6 +3,7 @@
 
 # Core dependencies
 PyYAML>=6.0,<7.0
+jsonschema>=4.0.0
 
 # Development dependencies (optional)
 # pytest>=7.0.0  # For running tests

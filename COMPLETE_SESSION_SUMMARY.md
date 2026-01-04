@@ -71,3 +71,28 @@ python -m validation.cli -r yaml/occnp_vzw_ws16_pcf_resources.yaml -v yaml/occnp
 python -m pytest -v
 ```
 All checks passing.
+
+## 4. Packaging (Completed)
+
+### Setup
+- Created `pyproject.toml` and `MANIFEST.in`
+- Updated `requirements.txt` with `jsonschema`
+- Created `BUILD_INSTRUCTIONS.md`
+
+### Artifacts
+- **Package Name**: `yaml-resource-merger`
+- **Version**: `1.0.0`
+- **Commands**: `yaml-merger` (Console Script)
+
+## 5. Feature Additions (Completed)
+- **Output Flag**: Added `-o` / `--output` to `merge` and `merge-validate` commands.
+- **Validate Command**: Added `validate` subcommand for standalone validation.
+
+## 6. Code Optimization (Completed)
+- **Refactoring Main**: Consolidated `main.py` logic using DRY principles.
+  - created `_run_module_main` helper
+  - created `_add_common_args` helper
+  - Reduced LOC from ~250 to ~160.
+
+
+
